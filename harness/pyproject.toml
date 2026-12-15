@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pouw-bench"
+version = "0.1.0"
+description = "Standalone Pearl PoUW cost harness"
+requires-python = "==3.12.*"
+dependencies = [
+    "blake3>=1.0.7",
+    "cuda-python>=13.0,<13.1",
+    "loguru>=0.7.0",
+    "maturin>=1.7",
+    "ninja",
+    "numpy>=1.24.0",
+    "nvidia-cutlass-dsl>=4.4",
+    "pydantic>=2.12.0,<3.0.0",
+    "pytest>=8.0",
+    "setuptools>=61",
+    "sortedcontainers>=2.4.0",
+    "torch==2.11.0",
+    "wheel>=0.38.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+markers = [
+    "gpu: test requires the H100 GPU",
+]
