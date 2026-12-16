@@ -624,3 +624,20 @@ def test_resume_runs_only_missing_repeat_key(tmp_path):
         and call.target == HARDEST_TARGET
     ]
     assert len(l0_calls) == 2
+
+
+def test_metadata_records_shapes_config_for_validity_checks(tmp_path):
+    config_path, shapes_path = write_configs(tmp_path)
+    out_dir = tmp_path / "run-shapes-meta"
+    run_experiment(
+        config_path,
+        out_dir,
+        resume=False,
+        backend=FakeBackend(),
+        verify=fake_verifier,
+        shapes_path=shapes_path,
+    )
+    metadata = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["shapes_config"]["m_values"] == [128]
+    assert metadata["shapes_config"]["ops"][0]["op"] == "fake_proj"
+    assert metadata["shapes_config"]["layers"] == 2

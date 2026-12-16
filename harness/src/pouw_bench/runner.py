@@ -249,6 +249,7 @@ def collect_metadata(
         "config_sha256": _sha256_file(config_path),
         "shapes_sha256": _sha256_file(shapes_path),
         "toolchain_sha256": _sha256_file(TOOLCHAIN_ENV_PATH),
+        "shapes_config": shapes_config,
         "gpu": gpu_identity_fn(),
         "versions": {
             "python": platform.python_version(),
