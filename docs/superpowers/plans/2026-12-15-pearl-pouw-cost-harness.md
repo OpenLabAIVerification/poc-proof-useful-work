@@ -44,7 +44,7 @@
 - Produces: `.venv/` with Python 3.12, `.tools/cuda/bin/nvcc` 13.0.3, `.tools/rust/cargo/bin/cargo`, and `.pearl/src` at the pinned commit.
 - Produces: `harness/scripts/env.sh`, which every later script sources to put `.tools/bin`, CUDA, Cargo, and `.venv/bin` on `PATH` and to set `CUDA_HOME`, `UV_CACHE_DIR`, `CONDA_PKGS_DIRS`, `CARGO_HOME`, and `RUSTUP_HOME` inside the repository.
 
-- [ ] **Step 1: Add ignored paths**
+- [x] **Step 1: Add ignored paths**
 
 Append to `.gitignore`:
 
@@ -58,7 +58,7 @@ __pycache__/
 harness/build/
 ```
 
-- [ ] **Step 2: Pin the toolchain**
+- [x] **Step 2: Pin the toolchain**
 
 Create `harness/configs/toolchain.env` with these values:
 
@@ -72,7 +72,7 @@ UV_VERSION=0.9.30
 MICROMAMBA_VERSION=2.10.0-0
 ```
 
-- [ ] **Step 3: Write the environment check first**
+- [x] **Step 3: Write the environment check first**
 
 `harness/scripts/check_env.sh` sources `env.sh` and exits non-zero unless all of these hold:
 
@@ -87,7 +87,7 @@ test "$ROOT/.venv" != "/users/clinton_visaya/exp/varena/.venv"
 
 Run it. Expected: FAIL because `.venv` and the toolchains do not exist yet.
 
-- [ ] **Step 4: Implement `bootstrap.sh` without privileged operations**
+- [x] **Step 4: Implement `bootstrap.sh` without privileged operations**
 
 The script must:
 
@@ -107,7 +107,7 @@ micromamba create -y -p "$ROOT/.tools/cuda" -c conda-forge --override-channels \
 
 The script must contain no `sudo`, `apt`, `docker`, or `podman` calls.
 
-- [ ] **Step 5: Run bootstrap and the check**
+- [x] **Step 5: Run bootstrap and the check**
 
 Run:
 
@@ -118,7 +118,7 @@ harness/scripts/check_env.sh
 
 Expected: `check_env.sh` exits 0 and prints the resolved paths and versions. Also run `grep -nE 'sudo|apt-get|docker|podman' harness/scripts/bootstrap.sh` and expect no output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add .gitignore harness/configs/toolchain.env harness/scripts/env.sh harness/scripts/bootstrap.sh harness/scripts/check_env.sh
@@ -143,7 +143,7 @@ git commit -m "add user-local Pearl benchmark toolchain"
 - Produces: a built CUDA extension for `sm_90a` and a built `py-pearl-mining` binding in `.venv`.
 - Produces: local `CommitmentHash`, `OpenedBlockInfo`, `MiningConfiguration`, `PeriodicPattern`, and `MoEBlockInfo` definitions matching the fields used by the patched modules.
 
-- [ ] **Step 1: Write the build test**
+- [x] **Step 1: Write the build test**
 
 `harness/tests/test_pearl_build.py` contains:
 
@@ -185,23 +185,23 @@ def test_tiny_execution_imports_cuda_kernel_and_denoises_exactly():
 
 The concrete call signature must be checked against the pinned `pearl_gemm.pearl_gemm_interface.gemm`; adapt only the call, not the assertion.
 
-- [ ] **Step 2: Run the test and confirm failure**
+- [x] **Step 2: Run the test and confirm failure**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_pearl_build.py -v`
 
 Expected: FAIL because `pouw_bench` and Pearl are not installed.
 
-- [ ] **Step 3: Add harness packaging and dependencies**
+- [x] **Step 3: Add harness packaging and dependencies**
 
 Create `harness/pyproject.toml` for package `pouw-bench`, `requires-python = "==3.12.*"`, with the cu130 PyTorch index and direct dependencies matching Pearl: `torch==2.11.0`, `cuda-python>=13.0,<13.1`, `nvidia-cutlass-dsl>=4.4`, `numpy`, `pydantic>=2.12,<3`, `blake3`, `sortedcontainers`, `ninja`, `setuptools`, `wheel`, `pytest`, `maturin`, and `loguru`. Configure a `gpu` pytest marker.
 
-- [ ] **Step 4: Write the standalone import patch and local types**
+- [x] **Step 4: Write the standalone import patch and local types**
 
 Copy only the gateway dataclass definitions needed by the selected modules from the pinned `miner/pearl-gateway/src/pearl_gateway/comm/` files into `harness/src/pouw_bench/pearl_types.py`. Record the upstream paths in its module docstring.
 
 Create `harness/patches/0001-standalone-imports.patch` changing only the imports in `miner/miner-base/src/miner_base/noisy_gemm.py`, `structs.py`, `commitment_hash.py`, and any selected proof-construction module that imports `pearl_gateway`, so those imports point at `pouw_bench.pearl_types`. Do not include gateway RPC, client, or loop code.
 
-- [ ] **Step 5: Implement `build_pearl.sh`**
+- [x] **Step 5: Implement `build_pearl.sh`**
 
 The script sources `env.sh`, restores `.pearl/src` to the pinned commit, applies the patch, and then, using the `.venv` interpreter:
 
@@ -212,7 +212,7 @@ The script sources `env.sh`, restores `.pearl/src` to the pinned commit, applies
 
 The script must fail if applying the patch changes the resolved Pearl commit or if `pearl_gateway` becomes installed.
 
-- [ ] **Step 6: Build and run the tests**
+- [x] **Step 6: Build and run the tests**
 
 Run:
 
@@ -223,7 +223,7 @@ harness/scripts/build_pearl.sh
 
 Expected: the first three tests pass; the GPU test passes on the H100 when run with `-m gpu`. If the CUDA extension fails to compile, stop and record the compiler error before writing further adapter code.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add harness/pyproject.toml harness/src/pouw_bench/__init__.py harness/src/pouw_bench/pearl_types.py harness/patches harness/scripts/build_pearl.sh harness/tests/conftest.py harness/tests/test_pearl_build.py
@@ -301,7 +301,7 @@ class Coordinator:
 - Produces in `config.py`: `load_shapes(path: Path) -> dict`, `iter_shapes(cfg: dict) -> Iterator[Shape]`.
 - Produces in `verifier_process.py`: `run_verifier(request, *, argv=None, timeout_s=300.0) -> VerifierResponse`.
 
-- [ ] **Step 1: Write the workload config test first**
+- [x] **Step 1: Write the workload config test first**
 
 `harness/tests/test_config.py` asserts:
 
@@ -327,7 +327,7 @@ def test_shapes_match_qwen25_32b_config():
 
 Add a second test that `iter_shapes` yields `8 * 9 = 72` shapes, including `m=1`, and that every dimension is positive. Record in the config the provenance: Qwen2.5-32B-Instruct config dimensions, decode up to 256 from the arena default `max_num_seqs`, and prefill up to 1024 from `VA_TOKCAP` in `exp/varena/scripts/reproduce/reference.env`.
 
-- [ ] **Step 2: Write record and coordinator tests first**
+- [x] **Step 2: Write record and coordinator tests first**
 
 `test_records.py` checks canonical JSON round-trips for `Shape`, `VerificationRequest`, and `Verdict`, rejects non-positive shape dimensions, and checks JSON output is stable across key orderings.
 
@@ -344,21 +344,21 @@ Run: `.venv/bin/python -m pytest harness/tests/test_records.py harness/tests/tes
 
 Expected: FAIL because the modules and config do not exist.
 
-- [ ] **Step 3: Implement records, config, and coordinator**
+- [x] **Step 3: Implement records, config, and coordinator**
 
 Implement the interfaces above. Serialization uses UTF-8 JSON with sorted keys and compact separators. Records hold only JSON values; tensors and bytes never enter `public_inputs` or `artifact`.
 
 `Coordinator.new_job` computes targets from `hit`, calls `backend.new_job`, and creates UUID4 job IDs. `submit_hit` builds the request through the backend and delegates to the injected verifier.
 
-- [ ] **Step 4: Implement the verifier subprocess client**
+- [x] **Step 4: Implement the verifier subprocess client**
 
 Default `argv` is `[sys.executable, "-m", "pouw_bench.verify_worker"]`. Send `VerificationRequest` JSON on stdin and read one JSON object containing `verdict`, optional `worker_verify_ms`, and optional `maxrss_bytes`. Convert every timeout, non-zero exit, invalid JSON, or schema mismatch into a rejected `VerifierResponse`; preserve stdout/stderr detail in `reason` but never include unbounded output.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run the Step 2 command. Expected: all pass without CUDA.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add harness/configs/shapes.json harness/src/pouw_bench/records.py harness/src/pouw_bench/config.py harness/src/pouw_bench/coordinator.py harness/src/pouw_bench/verifier_process.py harness/tests/test_records.py harness/tests/test_config.py harness/tests/test_coordinator.py harness/tests/test_verifier_process.py
@@ -399,7 +399,7 @@ class PearlBackend:
 
 Every `run_*` method returns its result and artifact; it does not write files or time wall-clock duration. `L2` uses the pinned Pearl `NoisyGemm` path and includes denoising, transcript construction, and target checking. `substage_ms` may contain only timings the backend itself measured around distinct calls; absent keys mean "not separately exposed", not zero.
 
-- [ ] **Step 1: Write the backend tests first**
+- [x] **Step 1: Write the backend tests first**
 
 `harness/tests/test_pearl_backend.py` (all execution tests marked `gpu`) asserts:
 
@@ -428,19 +428,19 @@ def test_randomized_key_changes_transcript_and_still_denoises(backend):
 
 Also test: invalid key length and out-of-range target raise `ValueError`; a Pearl validation rejection on a positive but unsupported shape is returned as `unsupported`, while an unexpected runtime failure is returned as `error` (use a monkeypatched pinned call to produce each failure deterministically); `L0_bf16` produces the context result without being used as the utilization baseline; every L1 method returns `ok` on the tiny shape and exposes no noised GEMM artifact.
 
-- [ ] **Step 2: Run the tests and confirm failure**
+- [x] **Step 2: Run the tests and confirm failure**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_pearl_backend.py -v`
 
 Expected: FAIL because `PearlBackend` does not exist.
 
-- [ ] **Step 3: Implement job creation and operand handling**
+- [x] **Step 3: Implement job creation and operand handling**
 
 Use synthetic int8 operands within Pearl's accepted range, derived from a domain-separated `blake3` stream keyed by the job key and shape so a fixed key gives identical operands across repeats. Compute the Pearl commitments with the pinned commitment/hash path and put only JSON-safe public values into `Job.public_inputs`; keep tensors in a backend cache keyed by job ID.
 
 `reference_output` computes the exact int32 product of the same int8 operands. `prepare` allocates the persistent operands, commitments, and any reusable buffers; all nanosecond/byte measurement happens outside this method.
 
-- [ ] **Step 4: Implement each rung with Pearl calls**
+- [x] **Step 4: Implement each rung with Pearl calls**
 
 - L0 int8 calls Pearl's plain int8 GEMM kernel.
 - L0 bf16 calls stock PyTorch bf16 GEMM on the same shape for context only.
@@ -449,14 +449,14 @@ Use synthetic int8 operands within Pearl's accepted range, derived from a domain
 
 Catch expected Pearl validation failures for unsupported shapes and return `StageResult(status="unsupported", detail=...)`; let unexpected failures become `error`. Release tensors created for a failed job.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 First run the non-GPU collection check: `.venv/bin/python -m pytest harness/tests/test_pearl_backend.py -v` (GPU tests skip).
 Then run: `.venv/bin/python -m pytest harness/tests/test_pearl_backend.py -v -m gpu`
 
 Expected: all pass on the H100.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add harness/src/pouw_bench/pearl_backend.py harness/tests/test_pearl_backend.py
@@ -487,7 +487,7 @@ def verify(self, request: VerificationRequest) -> Verdict: ...
 - Produces: `python -m pouw_bench.verify_worker`, which reads one `VerificationRequest` from stdin, calls `PearlBackend.verify`, and writes one `VerifierResponse` JSON object to stdout with `verdict`, `worker_verify_ms`, and `maxrss_bytes`.
 - Produces fallback `fixture_proof.verify_fixture() -> tuple[Verdict, int, float]`, returning verdict, proof size in bytes, and host verification milliseconds for the pinned checked-in ZK fixture.
 
-- [ ] **Step 1: Write the L3 and verifier tests first**
+- [x] **Step 1: Write the L3 and verifier tests first**
 
 `test_pearl_l3.py` creates a small forced-hit job (easiest target), runs L2, generates the proof, builds the verification request, and runs the real worker as a subprocess. It asserts the valid request is accepted and the proof is non-empty.
 
@@ -501,13 +501,13 @@ def verify(self, request: VerificationRequest) -> Verdict: ...
 
 Each negative test starts from the valid forced-hit request and changes only its named field. A test also asserts that if proof generation raises or is unavailable, `run_l3_prove` returns `blocked` with the error preserved and no proof-sized artifact.
 
-- [ ] **Step 2: Run the tests and confirm failure**
+- [x] **Step 2: Run the tests and confirm failure**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_pearl_l3.py harness/tests/test_verifier_negative.py -v -m gpu`
 
 Expected: FAIL because L3 and the worker do not exist.
 
-- [ ] **Step 3: Implement proof generation and the verifier**
+- [x] **Step 3: Implement proof generation and the verifier**
 
 Use the pinned Python bindings and proof helpers to construct the plain proof from the opened block, generate the ZK proof, and verify it. Pick the certificate/proof version that the pinned bindings expose end to end and record that choice in the artifact metadata. The verifier must perform all of these checks itself from `VerificationRequest` public data and artifact data, in a fresh process, without calling the prover or rerunning the GEMM:
 
@@ -519,17 +519,17 @@ Use the pinned Python bindings and proof helpers to construct the plain proof fr
 
 Convert all binding/deserialization errors to a rejection verdict with a short reason. The worker adds its own `verify_ms` measured around `verify()` and `ru_maxrss` from `resource.getrusage(RUSAGE_SELF)`.
 
-- [ ] **Step 4: Implement the fixture fallback only if Step 3 cannot be completed**
+- [x] **Step 4: Implement the fixture fallback only if Step 3 cannot be completed**
 
 Do not weaken the verifier tests to pass with less checking. If the generated proof path cannot be built independently of the node/gateway, record the blocking error and implement `verify_fixture` using the committed fixtures under `.pearl/src/zk-pow/src/v2/fixtures/` and the pinned verifier function. The fixture result is labelled with its own fixed dimensions and proof size; it is never reported as the Qwen shape's proof.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_pearl_l3.py harness/tests/test_verifier_negative.py -v -m gpu`
 
 Expected: all generated-proof tests pass, or the proof tests are skipped with an explicit blocker and fixture verification passes instead.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add harness/src/pouw_bench/pearl_backend.py harness/src/pouw_bench/verify_worker.py harness/src/pouw_bench/fixture_proof.py harness/tests/test_pearl_l3.py harness/tests/test_verifier_negative.py
@@ -567,7 +567,7 @@ git commit -m "add L3 proof path and standalone verifier"
 }
 ```
 
-- [ ] **Step 1: Write timing and runner tests first**
+- [x] **Step 1: Write timing and runner tests first**
 
 `test_timing.py` asserts host timing with `time.sleep(0.002)` reports at least 2 ms, and, on GPU, a bracketed PyTorch operation reports positive GPU and host times after synchronization. `memory_snapshot()` returns non-negative integer byte counts with the keys `allocated`, `reserved`, `max_allocated`, `max_reserved`.
 
@@ -580,19 +580,19 @@ git commit -m "add L3 proof path and standalone verifier"
 - forced-hit L3 records are written after, and never counted as part of, L2 records;
 - resuming ignores an unterminated final JSONL line and skips already completed `(stage, shape, repeat)` keys.
 
-- [ ] **Step 2: Run the tests and confirm failure**
+- [x] **Step 2: Run the tests and confirm failure**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_timing.py harness/tests/test_runner.py -v`
 
 Expected: FAIL because the modules do not exist.
 
-- [ ] **Step 3: Implement timing, memory, and metadata**
+- [x] **Step 3: Implement timing, memory, and metadata**
 
 `timed` measures host time with `perf_counter_ns`. When `cuda=True`, it synchronizes before recording a start event, synchronizes after recording the end event, and returns GPU milliseconds from elapsed time; host time covers the full bracketed call including synchronization. For `cuda=False`, `gpu_ms` is `None`.
 
 `memory_snapshot` uses the PyTorch CUDA allocator's live, reserved, and peak counters. The runner resets peaks immediately before each timed stage, records persistent memory after `prepare`, and records peak/transient memory after the stage. `gpu_identity` records `nvidia-smi` name, UUID, driver, max SM clock, power limit, and any other compute processes at run start.
 
-- [ ] **Step 4: Implement the runner loop**
+- [x] **Step 4: Implement the runner loop**
 
 For each shape from `iter_shapes`:
 
@@ -606,13 +606,13 @@ Calibration uses the same miss-job path with `op="calibration"` and the square c
 
 After the steady-state sweep, run L3 separately: for each op at each configured `l3_m` value, create an easiest-target job, run the correctness gate and one L2 result, generate the proof with host timing, build the verification request, and call `run_verifier` as a subprocess. Record `L3_prove` with proof size and `L3_verify` with parent host time, worker verification time, and verifier RSS. Never feed these timings back into L2 aggregation. If proof generation is blocked, write the blocked record and, when available, run the labelled fixture verification.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run the Step 2 command, then run the GPU-timed helper test with `-m gpu`.
 
 Expected: all pass; the fake-backend tests exercise errors, unsupported shapes, resume, and L3 separation without a GPU.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add harness/configs/experiment.json harness/src/pouw_bench/timing.py harness/src/pouw_bench/runner.py harness/tests/test_timing.py harness/tests/test_runner.py
@@ -633,7 +633,7 @@ git commit -m "add timed benchmark runner and calibration"
 - Produces: `results/<run_id>/summary.csv`, `results/<run_id>/summary.md`, and `validate_run(run_dir) -> list[str]` (empty list means valid).
 - Produces helper functions `median_ms(records) -> float | None`, `throughput_tops(m, k, n, ms) -> float`, `ratio(l2_ms, l0_ms) -> float | None`, `amortized_ms(l2_ms, l3_prove_ms, l3_verify_ms, hit_rate) -> float`, and `per_token_ms(...) -> dict[str, float]`.
 
-- [ ] **Step 1: Write report tests first**
+- [x] **Step 1: Write report tests first**
 
 `test_report.py` uses synthetic sample records to assert:
 
@@ -652,27 +652,27 @@ Further tests assert:
 - generated Markdown labels effective throughput, separately reports verifier time, and contains no claim of serving overhead or verified inference;
 - `validate_run` reports missing metadata fields, duplicate sample keys, any L3 time inside L2, and any accepted verifier response produced by a failed process.
 
-- [ ] **Step 2: Run the tests and confirm failure**
+- [x] **Step 2: Run the tests and confirm failure**
 
 Run: `.venv/bin/python -m pytest harness/tests/test_report.py -v`
 
 Expected: FAIL because `report.py` does not exist.
 
-- [ ] **Step 3: Implement summaries and the report writer**
+- [x] **Step 3: Implement summaries and the report writer**
 
 Group valid timed samples by shape and stage. Write `summary.csv` with one row per `(op, m, k, n, stage)` containing n, median/p10/p90/min/max milliseconds, throughput and percentage of the calibrated Pearl int8 peak where meaningful, and status. Compute peak from the calibration records on the same run and build; do not read a vendor peak.
 
 `summary.md` must contain the cost ladder per shape, the L2/L0 ratios, effective throughput against measured peak, persistent versus transient memory, setup versus per-job cost, and L3 proof size/prover/verifier numbers. Include a clearly separated amortized table for the configured hypothetical hit rates and a per-token extrapolation section. Label the bf16 GEMM as context only.
 
-- [ ] **Step 4: Implement the validity check and results README**
+- [x] **Step 4: Implement the validity check and results README**
 
 `validate_run` enforces the experiment's validity checklist mechanically: metadata completeness, every configured shape represented by at least one terminal status, no mislabeled proof work, no steady-state average including forced hits, and all utilization denominators from the same run. `results/README.md` describes the run directory contents and that raw files and the note are kept while proof binaries are not.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run the Step 2 command. Expected: all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add harness/src/pouw_bench/report.py harness/tests/test_report.py results/README.md
@@ -696,11 +696,11 @@ git commit -m "add experiment reporting and validity checks"
 - Consumes: everything above.
 - Produces: `python -m pouw_bench run --out results/<run-id> [--resume]` and `python -m pouw_bench report --run results/<run-id>`.
 
-- [ ] **Step 1: Add CLI and wrapper**
+- [x] **Step 1: Add CLI and wrapper**
 
 `run_experiment.sh` sources `env.sh`, checks GPU identity, requires the H100 NVL, and invokes `python -m pouw_bench run`. The CLI exposes `run`, `report`, and `validate` subcommands; `run` accepts `--out`, `--config`, and `--resume`. A no-other-workload check records current compute processes and aborts before timing if another process is using the GPU.
 
-- [ ] **Step 2: Run preflight checks**
+- [x] **Step 2: Run preflight checks**
 
 Run:
 
@@ -714,7 +714,7 @@ Expected: environment check passes; non-GPU tests pass; GPU tests pass; GPU is t
 
 Do a one-shape smoke run into a temporary ignored directory using the existing `run` command, and confirm `metadata.json`, `samples.jsonl`, and a report are produced before starting the full run.
 
-- [ ] **Step 3: Run the full experiment**
+- [x] **Step 3: Run the full experiment**
 
 Choose a run ID such as `2026-12-15-h100-nvl` and run:
 
@@ -726,15 +726,15 @@ harness/scripts/run_experiment.sh --out results/2026-12-15-h100-nvl
 
 If the run is interrupted, rerun the same command with `--resume`. Do not delete error or unsupported records to make the sweep look complete.
 
-- [ ] **Step 4: Inspect gaps before interpreting**
+- [x] **Step 4: Inspect gaps before interpreting**
 
 Check every configured shape has a terminal status. For each unsupported shape, confirm it is recorded as `unsupported` with Pearl's message rather than silently omitted. For L3, distinguish generated proofs from fixture verification and record the certificate/proof version. Re-run only failed stages if a transient failure is suspected, keeping both attempt records.
 
-- [ ] **Step 5: Write `NOTE.md`**
+- [x] **Step 5: Write `NOTE.md`**
 
 State the Pearl commit, exact commands, entry point, hardware, driver, CUDA, Torch, Python, Rust, and proof mode. Summarize where time and memory go on the ladder, supported shapes, ratios to L0 and measured peak, forced-hit proof cost, and the extrapolated per-token cost with its assumptions. Include the decision paragraph from the spec: whether a same-GPU co-residency experiment is warranted, needs a different design, or whether proof generation was blocked. Explicitly say the numbers are not serving overhead, arena slack, or verified inference.
 
-- [ ] **Step 6: Commit the harness, scripts, and results note**
+- [x] **Step 6: Commit the harness, scripts, and results note**
 
 Do not commit proof binaries or raw profiles. Commit the generated raw JSONL, summary files, metadata, and note:
 

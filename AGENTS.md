@@ -52,3 +52,50 @@ serving or any other GPU workload.
   inference. Those require separate experiments.
 - Keep raw per-shape records (JSONL/CSV) and the results note. Do not commit
   proof binaries or large raw profiles.
+
+## Current progress
+
+- Work branch: `experiment/pearl-pouw-cost-harness`. `main` remains untouched.
+- Completed and committed:
+  - Task 1 environment/toolchain bootstrap (`afa677b`).
+  - `AGENTS.md` notes (`f2e483e`).
+  - Task 2 pinned standalone Pearl build (`cd90401`).
+  - Task 3 records, coordinator, config, verifier subprocess boundary (`2b1c3ca`).
+  - Task 4 Pearl backend for L0/L1/L2 (`79ca3f6`).
+  - Task 5 L3 proof path, standalone verifier worker, labelled fixture verifier
+    (`124e3d1`).
+  - Task 6 timed runner, resumable JSONL records, and experiment config
+    (`1251c6e`).
+  - Task 7 report writer, validity checks, and results README (`4ab5cfd`).
+- Task 5/6/7 verification: full suite at Task 8 preflight was 81 passed
+  (including GPU tests). Proof mode is `zk_v3_dense` using `CERT_VERSION_ZK_V3`;
+  generated proofs are separate from the labelled `v2_stark_proof.bin` fixture
+  fallback.
+- Key implementation constraints:
+  - Pearl `IncompleteBlockHeader` is 76 bytes; the backend serializes a valid
+    deterministic header and parses it with `IncompleteBlockHeader.from_bytes`.
+  - The job commitment pattern must match the opened 16x16 contiguous tile
+    (`rows_pattern = 0..15`, `cols_pattern = 0..15`) so the proof-derived
+    mining config matches the committed job.
+  - The pinned `NoisyGemm` requires `m >= 128`. The steady sweep still records
+    `m=64` as unsupported; forced-hit L3 in `harness/configs/experiment.json`
+    uses `l3_m_values: [128]` so a generated `zk_v3_dense` proof can be
+    measured rather than only the v2 fixture fallback.
+  - Calibration/report throughput conversion treats timed values as
+    milliseconds (`ms * 1e-3` to seconds).
+- Task 8 complete: `harness/scripts/run_experiment.sh`, `pouw_bench.__main__`,
+  and CLI tests were added, and the full run is stored under
+  `results/2026-12-15-h100-nvl/` with `metadata.json`, `samples.jsonl`,
+  `summary.csv`, `summary.md`, `run.log`, and `NOTE.md`. The run completed
+  with 7,243 records (0 errors, 80 retained `unsupported` records for
+  m = 1…64 at `L1_noise`/`L2`); `validate` returned `VALID`. All eight
+  forced-hit L3 proofs were generated (`zk_v3_dense`) and accepted, so no
+  fixture fallback was needed. The measured plain-int8 peak was 1,171.2 TOPS;
+  supported L2 costs ranged 0.54–285.5 s per GEMM (under 0.001 % of peak),
+  and the decision is that a different design is needed before a co-residency
+  experiment. See `results/2026-12-15-h100-nvl/NOTE.md` for the full results
+  and explicit non-claims.
+- Pushing to `origin` is currently blocked: no GitHub write authentication is
+  available in this environment (`git push` fails with
+  `Could not read from remote repository`). Local commits are on the work
+  branch only.
