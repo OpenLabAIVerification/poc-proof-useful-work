@@ -1,5 +1,7 @@
 # Pearl PoUW cost experiment results
 
+See [`WRITEUP.md`](WRITEUP.md) for the long-form report on the completed H100 run.
+
 Each run directory under `results/<run-id>/` keeps the raw evidence and the
 human-readable report for one H100 run:
 
