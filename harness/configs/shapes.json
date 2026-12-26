@@ -1,0 +1,21 @@
+{
+  "model": "Qwen2.5-32B-Instruct",
+  "provenance": {
+    "dimensions": "Qwen2.5-32B-Instruct config: hidden_size=5120, intermediate_size=27648, num_attention_heads=40, num_key_value_heads=8, vocab_size=152064, num_hidden_layers=64",
+    "decode_range": "decode token counts up to 256 from the arena default max_num_seqs",
+    "prefill_range": "prefill token counts up to 1024 from VA_TOKCAP in exp/varena/scripts/reproduce/reference.env"
+  },
+  "layers": 64,
+  "lm_head_per_token": 1,
+  "m_values": [1, 8, 16, 32, 64, 128, 256, 512, 1024],
+  "ops": [
+    {"op": "q_proj", "k": 5120, "n": 5120, "per_layer": 1},
+    {"op": "k_proj", "k": 5120, "n": 1024, "per_layer": 1},
+    {"op": "v_proj", "k": 5120, "n": 1024, "per_layer": 1},
+    {"op": "o_proj", "k": 5120, "n": 5120, "per_layer": 1},
+    {"op": "gate_proj", "k": 5120, "n": 27648, "per_layer": 1},
+    {"op": "up_proj", "k": 5120, "n": 27648, "per_layer": 1},
+    {"op": "down_proj", "k": 27648, "n": 5120, "per_layer": 1},
+    {"op": "lm_head", "k": 5120, "n": 152064, "per_layer": 0}
+  ]
+}

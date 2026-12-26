@@ -1,0 +1,61 @@
+diff --git a/miner/miner-base/src/miner_base/block_submission.py b/miner/miner-base/src/miner_base/block_submission.py
+index ce91ec29..eabbb211 100644
+--- a/miner/miner-base/src/miner_base/block_submission.py
++++ b/miner/miner-base/src/miner_base/block_submission.py
+@@ -1,6 +1,6 @@
+ import torch
+ from miner_utils import get_logger
+-from pearl_gateway.comm.dataclasses import MoEBlockInfo, OpenedBlockInfo
++from pouw_bench.pearl_types import MoEBlockInfo, OpenedBlockInfo
+ from pearl_mining import MatrixMerkleProof, MoEProofParams, PlainProof
+ 
+ from .commitment_hash import CommitmentHasher
+diff --git a/miner/miner-base/src/miner_base/commitment_hash.py b/miner/miner-base/src/miner_base/commitment_hash.py
+index a7199adf..a7a6b624 100644
+--- a/miner/miner-base/src/miner_base/commitment_hash.py
++++ b/miner/miner-base/src/miner_base/commitment_hash.py
+@@ -1,6 +1,6 @@
+ import torch
+ from blake3 import blake3
+-from pearl_gateway.comm.dataclasses import CommitmentHash
++from pouw_bench.pearl_types import CommitmentHash
+ from pearl_mining import MiningConfiguration
+ 
+ from .matrix_merkle_tree import MatrixMerkleTree
+diff --git a/miner/miner-base/src/miner_base/matmul_config.py b/miner/miner-base/src/miner_base/matmul_config.py
+index abcbe37d..82754ea8 100644
+--- a/miner/miner-base/src/miner_base/matmul_config.py
++++ b/miner/miner-base/src/miner_base/matmul_config.py
+@@ -1,6 +1,6 @@
+ from dataclasses import dataclass
+ 
+-from pearl_gateway.comm.mining_configuration import MiningConfiguration
++from pouw_bench.pearl_types import MiningConfiguration
+ 
+ 
+ @dataclass
+diff --git a/miner/miner-base/src/miner_base/noisy_gemm.py b/miner/miner-base/src/miner_base/noisy_gemm.py
+index fb7cb5b5..c43e8e59 100644
+--- a/miner/miner-base/src/miner_base/noisy_gemm.py
++++ b/miner/miner-base/src/miner_base/noisy_gemm.py
+@@ -4,8 +4,7 @@ import blake3
+ import numpy as np
+ import torch
+ from miner_utils import get_logger
+-from pearl_gateway.comm.dataclasses import CommitmentHash, OpenedBlockInfo
+-from pearl_gateway.comm.mining_configuration import PeriodicPattern
++from pouw_bench.pearl_types import CommitmentHash, OpenedBlockInfo, PeriodicPattern
+ 
+ from miner_base.matmul_config import MatmulConfig
+ 
+diff --git a/miner/miner-base/src/miner_base/structs.py b/miner/miner-base/src/miner_base/structs.py
+index 0d18670e..45b97016 100644
+--- a/miner/miner-base/src/miner_base/structs.py
++++ b/miner/miner-base/src/miner_base/structs.py
+@@ -1,5 +1,5 @@
+ from __future__ import annotations
+ 
+-from pearl_gateway.comm.dataclasses import CommitmentHash, MiningJob, OpenedBlockInfo
++from pouw_bench.pearl_types import CommitmentHash, MiningJob, OpenedBlockInfo
+ 
+ __all__ = ["CommitmentHash", "OpenedBlockInfo", "MiningJob"]

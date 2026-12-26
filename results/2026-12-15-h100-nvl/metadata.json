@@ -1,0 +1,132 @@
+{
+  "config_sha256": "73c9f5784655fd5246f7e9b1b705309c66e1225f3dc480d2bbb92fc40569ae02",
+  "experiment_config": {
+    "calibration_shapes": [
+      [
+        4096,
+        4096,
+        4096
+      ],
+      [
+        8192,
+        8192,
+        8192
+      ],
+      [
+        12288,
+        12288,
+        12288
+      ]
+    ],
+    "fixed_key_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "hit_rates": [
+      1e-09,
+      1e-06,
+      0.0001
+    ],
+    "l3_m_values": [
+      128
+    ],
+    "l3_repeats": 1,
+    "measured_repeats": 20,
+    "warmup_repeats": 5
+  },
+  "git_commit": "4ab5cfd6feef341c18e00088da1da2db2a009dd3",
+  "gpu": {
+    "available": true,
+    "compute_processes": [],
+    "driver_version": "595.91.07",
+    "error": null,
+    "max_sm_clock_mhz": 1785,
+    "memory_total_mib": 95830,
+    "name": "NVIDIA H100 NVL",
+    "power_limit_w": 400,
+    "uuid": "GPU-613f00fe-8e93-7748-c493-f7d77442ec7f"
+  },
+  "pearl_commit": "42dcf7777af880e4de14fe8334b35a76080aa64c",
+  "proof_mode": "zk_v3_dense",
+  "run_id": "2026-12-15-h100-nvl",
+  "schema_version": 1,
+  "shapes_config": {
+    "layers": 64,
+    "lm_head_per_token": 1,
+    "m_values": [
+      1,
+      8,
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
+    "model": "Qwen2.5-32B-Instruct",
+    "ops": [
+      {
+        "k": 5120,
+        "n": 5120,
+        "op": "q_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 1024,
+        "op": "k_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 1024,
+        "op": "v_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 5120,
+        "op": "o_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 27648,
+        "op": "gate_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 27648,
+        "op": "up_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 27648,
+        "n": 5120,
+        "op": "down_proj",
+        "per_layer": 1
+      },
+      {
+        "k": 5120,
+        "n": 152064,
+        "op": "lm_head",
+        "per_layer": 0
+      }
+    ],
+    "provenance": {
+      "decode_range": "decode token counts up to 256 from the arena default max_num_seqs",
+      "dimensions": "Qwen2.5-32B-Instruct config: hidden_size=5120, intermediate_size=27648, num_attention_heads=40, num_key_value_heads=8, vocab_size=152064, num_hidden_layers=64",
+      "prefill_range": "prefill token counts up to 1024 from VA_TOKCAP in exp/varena/scripts/reproduce/reference.env"
+    }
+  },
+  "shapes_sha256": "1638e34fb98b5dc492f58f92c7fcef37c14f447930e3640a5d3478e3ea4e7cab",
+  "started_utc": "2026-12-16T13:00:26Z",
+  "toolchain_sha256": "6bdad2895138923f5bea29b1ca1873cd1d4adfc06e6d7885b5eb54a7ce6fbc17",
+  "uv_lock_sha256": "127ca19b96ad492b5e8b57ac45153e03e2551be0af97fa1a9bd6f9dbbe84b7e5",
+  "versions": {
+    "cuda": "13.0",
+    "cuda_toolkit": "13.0",
+    "python": "3.12.12",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "torch": "2.11.0+cu130"
+  }
+}

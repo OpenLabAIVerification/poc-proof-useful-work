@@ -1,0 +1,29 @@
+# Pearl PoUW cost experiment results
+
+See [`WRITEUP.md`](WRITEUP.md) for the long-form report on the completed H100 run.
+
+Each run directory under `results/<run-id>/` keeps the raw evidence and the
+human-readable report for one H100 run:
+
+- `metadata.json` — immutable run identity: schema version, run ID, UTC start
+  time, git commit, pinned Pearl commit, config/toolchain/lock hashes, GPU and
+  driver identity, software versions, and proof mode.
+- `samples.jsonl` — one JSON record per attempted stage/repeat, including
+  warmups, timed samples, setup commitments, unsupported shapes, errors, and
+  separately labelled forced-hit L3 proof and verifier records. An interrupted
+  final line is ignored on resume.
+- `run.log` — timestamped stage progress log.
+- `summary.csv` — per-shape/stage timed statistics, effective throughput,
+  percentage of the same-run measured plain-int8 calibration peak, L2/L0
+  ratios, memory, and amortized values at configured hypothetical hit rates.
+- `summary.md` — the cost ladder, calibration peak, memory, setup versus
+  per-job cost, separate forced-hit L3 proof/verifier numbers, amortized table,
+  and labelled per-token extrapolation.
+- `NOTE.md` — the short results note stating the pinned Pearl commit, exact
+  commands/entry point, hardware and software versions, supported and
+  unsupported shapes, and the decision paragraph from `docs/EXPERIMENT.md`.
+
+Raw JSONL/CSV records, metadata, summary files, and the results note are kept
+in the repository. Proof binaries, large raw profiles, and generated proof
+bytes are not committed. The committed evidence is not a serving-overhead,
+arena-slack, or verified-inference claim.
