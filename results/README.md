@@ -1,6 +1,10 @@
 # Pearl PoUW cost experiment results
 
-See [`WRITEUP.md`](WRITEUP.md) for the long-form report on the completed H100 run.
+The completed standalone H100 NVL run is
+[`2026-12-15-h100-nvl/`](2026-12-15-h100-nvl/). See
+[`WRITEUP.md`](WRITEUP.md) for the long-form report on that run and
+[`2026-12-15-h100-nvl/NOTE.md`](2026-12-15-h100-nvl/NOTE.md) for the short
+results note.
 
 Each run directory under `results/<run-id>/` keeps the raw evidence and the
 human-readable report for one H100 run:
