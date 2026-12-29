@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from .report import validate_run, write_report
-from .runner import DEFAULT_SHAPES_PATH, ROOT, run_experiment
+from .runner import ROOT, run_experiment
 from .timing import gpu_identity
 
 DEFAULT_CONFIG_PATH = ROOT / "harness" / "configs" / "experiment.json"
@@ -21,9 +21,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     run_parser = sub.add_parser("run", help="run the configured benchmark sweep")
     run_parser.add_argument("--out", required=True, type=Path)
-    run_parser.add_argument(
-        "--config", type=Path, default=DEFAULT_CONFIG_PATH
-    )
+    run_parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     run_parser.add_argument("--shapes", type=Path, default=None)
     run_parser.add_argument("--resume", action="store_true")
 
@@ -53,8 +51,7 @@ def _preflight_gpu() -> dict:
     ]
     if others:
         raise RuntimeError(
-            "another compute process is using the GPU; aborting before timing: "
-            f"{others}"
+            f"another compute process is using the GPU; aborting before timing: {others}"
         )
     return identity
 

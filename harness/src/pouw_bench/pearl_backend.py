@@ -17,7 +17,7 @@ import struct
 import time
 import uuid
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import blake3
@@ -30,14 +30,15 @@ from miner_base.matrix_merkle_tree import MatrixMerkleTree
 from miner_base.noise_generation import NoiseGenerator
 from miner_base.noisy_gemm import TRANSCRIPT_SIZE_U32, NoisyGemm
 
+from .coordinator import StageResult
 from .pearl_types import CommitmentHash, OpenedBlockInfo, PearlMiningConfigurationFactory
 from .records import (
     EASIEST_TARGET,
     HARDEST_TARGET,
     Job,
     Shape,
-    VerificationRequest,
     Verdict,
+    VerificationRequest,
 )
 
 NOISE_RANGE = 128
@@ -81,14 +82,6 @@ _VALIDATION_RUNTIME_MARKERS = (
     "invalid dtype",
     "invalid dtypes",
 )
-
-
-@dataclass
-class StageResult:
-    status: Literal["ok", "unsupported", "error", "blocked"]
-    artifact: Any = None
-    detail: str = ""
-    substage_ms: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -430,10 +423,7 @@ def _parse_plain_proof_base64(value: Any) -> _ParsedPlainProof:
         sibling_count = read_u64(f"{label}.siblings.len")
         if sibling_count > (len(raw) - offset) // 32:
             _fail(f"plain proof is truncated in {label}.siblings")
-        siblings = [
-            take(32, f"{label}.siblings[{index}]")
-            for index in range(sibling_count)
-        ]
+        siblings = [take(32, f"{label}.siblings[{index}]") for index in range(sibling_count)]
         return _ParsedMerkleProof(
             leaf_data=leaf_data,
             leaf_indices=leaf_indices,
@@ -491,9 +481,7 @@ def _to_merkle_proof(parsed: _ParsedMerkleProof, label: str) -> Any:
         _fail(f"{label} Merkle proof is malformed: {exc}")
 
 
-def _extract_strips(
-    merkle: Any, rows: list[int], k: int, label: str
-) -> list[list[int]]:
+def _extract_strips(merkle: Any, rows: list[int], k: int, label: str) -> list[list[int]]:
     strips: list[list[int]] = []
     for row in rows:
         try:
@@ -549,16 +537,10 @@ def _verify_request(request: VerificationRequest) -> str:
     if header_bytes != expected_header:
         _fail("incomplete header does not match job key and shape")
 
-    commitment_a = _hex_bytes(
-        public["commitment_a_hex"], 32, "public_inputs.commitment_a_hex"
-    )
-    commitment_b = _hex_bytes(
-        public["commitment_b_hex"], 32, "public_inputs.commitment_b_hex"
-    )
+    commitment_a = _hex_bytes(public["commitment_a_hex"], 32, "public_inputs.commitment_a_hex")
+    commitment_b = _hex_bytes(public["commitment_b_hex"], 32, "public_inputs.commitment_b_hex")
     noise_rank = _require_int(public["noise_rank"], "public_inputs.noise_rank", lo=1)
-    noise_range = _require_int(
-        public["noise_range"], "public_inputs.noise_range", lo=0, hi=128
-    )
+    noise_range = _require_int(public["noise_range"], "public_inputs.noise_range", lo=0, hi=128)
     if noise_range != NOISE_RANGE:
         _fail(f"unsupported noise_range {noise_range}")
     rows_pattern = _pattern_list(public["rows_pattern"], "public_inputs.rows_pattern")
@@ -606,9 +588,7 @@ def _verify_request(request: VerificationRequest) -> str:
             if value < _INT32_MIN or value > _INT32_MAX:
                 _fail("artifact.output entry is outside int32 range")
 
-    transcript = _hex_bytes(
-        artifact["transcript"], 4 * TRANSCRIPT_SIZE_U32, "artifact.transcript"
-    )
+    transcript = _hex_bytes(artifact["transcript"], 4 * TRANSCRIPT_SIZE_U32, "artifact.transcript")
     transcript_tile = artifact["transcript_tile"]
     if not isinstance(transcript_tile, list) or len(transcript_tile) != 2:
         _fail("artifact.transcript_tile must be [row, column]")
@@ -632,9 +612,7 @@ def _verify_request(request: VerificationRequest) -> str:
     opened_b_rows = _row_indices(
         opened["b_column_indices"], "artifact.opened_block.b_column_indices", shape.n
     )
-    opened_rank = _require_int(
-        opened["noise_rank"], "artifact.opened_block.noise_rank", lo=1
-    )
+    opened_rank = _require_int(opened["noise_rank"], "artifact.opened_block.noise_rank", lo=1)
     opened_commitment_a = _hex_bytes(
         opened["commitment_a_hex"], 32, "artifact.opened_block.commitment_a_hex"
     )
@@ -652,9 +630,7 @@ def _verify_request(request: VerificationRequest) -> str:
     missing = sorted(_PROOF_KEYS - set(proof))
     if missing:
         _fail(f"artifact.proof missing keys: {', '.join(missing)}")
-    cert_version = _require_int(
-        proof["cert_version"], "artifact.proof.cert_version", lo=0
-    )
+    cert_version = _require_int(proof["cert_version"], "artifact.proof.cert_version", lo=0)
     if cert_version != _L3_CERT_VERSION:
         _fail(f"unsupported certificate version {cert_version}")
     if proof["cert_version_name"] != _L3_CERT_VERSION_NAME:
@@ -675,11 +651,7 @@ def _verify_request(request: VerificationRequest) -> str:
     plain_proof_base64 = proof["plain_proof_base64"]
     parsed_plain = _parse_plain_proof_base64(plain_proof_base64)
 
-    if (
-        parsed_plain.m != shape.m
-        or parsed_plain.n != shape.n
-        or parsed_plain.k != shape.k
-    ):
+    if parsed_plain.m != shape.m or parsed_plain.n != shape.n or parsed_plain.k != shape.k:
         _fail("plain proof dimensions do not match shape")
     if parsed_plain.noise_rank != noise_rank:
         _fail("plain proof noise rank does not match public input")
@@ -742,9 +714,7 @@ def _verify_request(request: VerificationRequest) -> str:
     if commitment.noise_seed_A != commitment_a or commitment.noise_seed_B != commitment_b:
         _fail("public commitments do not match Merkle roots")
 
-    transcript_hash = blake3.blake3(
-        transcript, key=commitment.noise_seed_A
-    ).digest()
+    transcript_hash = blake3.blake3(transcript, key=commitment.noise_seed_A).digest()
     if transcript_hash != hash_jackpot:
         _fail("transcript hash does not match proven jackpot")
     if int.from_bytes(transcript_hash, "little") > target:
@@ -765,9 +735,7 @@ def _verify_request(request: VerificationRequest) -> str:
     for a_index, output_row in enumerate(a_rows):
         a_strip = a_strips[a_index]
         for b_index, output_col in enumerate(b_rows):
-            expected = sum(
-                left * right for left, right in zip(a_strip, b_strips[b_index])
-            )
+            expected = sum(left * right for left, right in zip(a_strip, b_strips[b_index]))
             if output[output_row][output_col] != expected:
                 _fail("decoded output does not match proven opened tile")
     return "verified zk_v3_dense proof and opened output tile"
@@ -1005,9 +973,7 @@ class PearlBackend:
             try:
                 return torch._int_mm(a_dev, b_dev.t())
             except (RuntimeError, NotImplementedError):
-                result = torch.matmul(
-                    state.a_cpu.to(torch.int32), state.b_cpu.to(torch.int32)
-                )
+                result = torch.matmul(state.a_cpu.to(torch.int32), state.b_cpu.to(torch.int32))
                 return result.to(a_dev.device)
         return torch.matmul(state.a_cpu.to(torch.int32), state.b_cpu.to(torch.int32))
 
@@ -1220,9 +1186,7 @@ class PearlBackend:
             )
             derived_config = info.get_mining_config()
             if bytes(derived_config.to_bytes()) != bytes(state.mining_config.to_bytes()):
-                raise ValueError(
-                    "opened-block mining config does not match committed job config"
-                )
+                raise ValueError("opened-block mining config does not match committed job config")
 
             header_obj = pearl_mining.IncompleteBlockHeader.from_bytes(state.header)
             started = time.perf_counter()
@@ -1240,9 +1204,7 @@ class PearlBackend:
             if not public_data or not proof_data:
                 raise RuntimeError("proof generator returned an empty proof")
             if len(public_data) != pearl_mining.PUBLICDATA_SIZE:
-                raise RuntimeError(
-                    f"proof generator returned {len(public_data)} public_data bytes"
-                )
+                raise RuntimeError(f"proof generator returned {len(public_data)} public_data bytes")
 
             artifact = L3Artifact(
                 output=l2_artifact.output,
@@ -1326,9 +1288,7 @@ class PearlBackend:
         except Exception as exc:
             return Verdict(
                 accepted=False,
-                reason=_short_reason(
-                    f"verification error: {type(exc).__name__}: {exc}"
-                ),
+                reason=_short_reason(f"verification error: {type(exc).__name__}: {exc}"),
             )
 
 

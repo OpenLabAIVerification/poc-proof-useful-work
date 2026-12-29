@@ -1,7 +1,4 @@
-import json
 from pathlib import Path
-
-import pytest
 
 from pouw_bench import __main__ as cli
 from pouw_bench.records import Shape, canonical_json
@@ -22,9 +19,7 @@ def make_run_dir(tmp_path: Path) -> Path:
         host_ms=1.0,
         gpu_ms=1.0,
     )
-    (run_dir / "samples.jsonl").write_text(
-        canonical_json(record) + "\n", encoding="utf-8"
-    )
+    (run_dir / "samples.jsonl").write_text(canonical_json(record) + "\n", encoding="utf-8")
     return run_dir
 
 

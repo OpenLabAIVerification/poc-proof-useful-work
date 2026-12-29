@@ -9,7 +9,7 @@ import time
 from typing import Any
 
 from .pearl_backend import PearlBackend, _short_reason
-from .records import VerificationRequest, Verdict, VerifierResponse, canonical_json
+from .records import Verdict, VerificationRequest, VerifierResponse, canonical_json
 
 
 def _maxrss_bytes() -> int:
@@ -20,9 +20,7 @@ def _maxrss_bytes() -> int:
     return int(usage.ru_maxrss) * 1024
 
 
-def _response(
-    verdict: Verdict, started_ns: int
-) -> VerifierResponse:
+def _response(verdict: Verdict, started_ns: int) -> VerifierResponse:
     elapsed_ms = (time.perf_counter_ns() - started_ns) / 1_000_000.0
     return VerifierResponse(
         verdict=verdict,
@@ -40,9 +38,7 @@ def handle_payload(raw: bytes) -> VerifierResponse:
         return _response(
             Verdict(
                 accepted=False,
-                reason=_short_reason(
-                    f"invalid verification request: {type(exc).__name__}: {exc}"
-                ),
+                reason=_short_reason(f"invalid verification request: {type(exc).__name__}: {exc}"),
             ),
             started_ns,
         )
@@ -53,9 +49,7 @@ def handle_payload(raw: bytes) -> VerifierResponse:
     except Exception as exc:
         verdict = Verdict(
             accepted=False,
-            reason=_short_reason(
-                f"verifier error: {type(exc).__name__}: {exc}"
-            ),
+            reason=_short_reason(f"verifier error: {type(exc).__name__}: {exc}"),
         )
     return _response(verdict, started_ns)
 

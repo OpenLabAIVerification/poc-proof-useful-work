@@ -1,0 +1,13 @@
+poc-proof-useful-work
+
+This repository is licensed under Apache-2.0 (see LICENSE), except for the parts below.
+
+Pearl (https://github.com/pearl-research-labs/pearl), commit
+42dcf7777af880e4de14fe8334b35a76080aa64c, ISC licence, text in LICENSES/ISC-Pearl.txt:
+
+- harness/src/pouw_bench/pearl_types.py adapts types from
+  miner/pearl-gateway/src/pearl_gateway/comm/dataclasses.py and
+  miner/pearl-gateway/src/pearl_gateway/comm/mining_configuration.py.
+- harness/patches/0001-standalone-imports.patch quotes lines of miner/miner-base.
+
+Pearl itself is not redistributed here: harness/scripts/bootstrap.sh clones it at that commit.

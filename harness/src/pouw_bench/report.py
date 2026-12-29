@@ -13,11 +13,12 @@ import json
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .config import iter_shapes, load_shapes
-from .records import Shape, canonical_json
+from .records import Shape
 from .runner import DEFAULT_SHAPES_PATH, load_samples
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -100,10 +101,7 @@ def _timing_ms(record: Any) -> float | None:
 
 
 def _is_timed_ok(record: Any) -> bool:
-    return (
-        _field(record, "phase") == "timed"
-        and _field(record, "status") == "ok"
-    )
+    return _field(record, "phase") == "timed" and _field(record, "status") == "ok"
 
 
 def median_ms(records: Iterable[Any]) -> float | None:
@@ -111,8 +109,7 @@ def median_ms(records: Iterable[Any]) -> float | None:
     values = [
         value
         for record in records
-        if _is_timed_ok(record)
-        and (value := _timing_ms(record)) is not None
+        if _is_timed_ok(record) and (value := _timing_ms(record)) is not None
     ]
     if not values:
         return None
@@ -357,10 +354,7 @@ def _group_records(records: list[Any]) -> dict[tuple[str, Shape], list[Any]]:
 def _peak_calibration(records: list[Any]) -> tuple[float | None, list[dict[str, Any]]]:
     groups: dict[Shape, list[Any]] = defaultdict(list)
     for record in records:
-        if (
-            _field(record, "stage") == "L0_int8"
-            and _field(record, "shape").op == "calibration"
-        ):
+        if _field(record, "stage") == "L0_int8" and _field(record, "shape").op == "calibration":
             groups[_field(record, "shape")].append(record)
     calibration_rows: list[dict[str, Any]] = []
     peak: float | None = None
@@ -393,8 +387,7 @@ def _l3_stats(records: list[Any]) -> dict[str, dict[str, Any]]:
         {
             _field(record, "shape").op
             for record in records
-            if _field(record, "stage") in L3_STAGES
-            and isinstance(_field(record, "shape"), Shape)
+            if _field(record, "stage") in L3_STAGES and isinstance(_field(record, "shape"), Shape)
         }
     )
     for op in ops:
@@ -456,9 +449,7 @@ def _l3_stats(records: list[Any]) -> dict[str, dict[str, Any]]:
             if isinstance(info.get("proof_bytes"), int):
                 proof_bytes.append(info["proof_bytes"])
         prove_ms = float(statistics.median(prove_values)) if prove_values else None
-        worker_ms = (
-            float(statistics.median(worker_values)) if worker_values else None
-        )
+        worker_ms = float(statistics.median(worker_values)) if worker_values else None
         host_ms = float(statistics.median(host_values)) if host_values else None
         # For amortization prefer the worker's verifier timing, then parent host.
         verify_ms = worker_ms if worker_ms is not None else host_ms
@@ -491,11 +482,7 @@ def _summary_rows(
     l0_medians: dict[Shape, float] = {}
     for (stage, shape), group in groups.items():
         timed_ok = [record for record in group if _is_timed_ok(record)]
-        values = [
-            value
-            for record in timed_ok
-            if (value := _timing_ms(record)) is not None
-        ]
+        values = [value for record in timed_ok if (value := _timing_ms(record)) is not None]
         if not values:
             continue
         sorted_values = sorted(values)
@@ -511,12 +498,7 @@ def _summary_rows(
         if stage in GEMM_STAGES and med > 0:
             tops = throughput_tops(shape.m, shape.k, shape.n, med)
         peak_percent: float | None = None
-        if (
-            stage in INT8_PEAK_STAGES
-            and peak is not None
-            and peak > 0
-            and tops is not None
-        ):
+        if stage in INT8_PEAK_STAGES and peak is not None and peak > 0 and tops is not None:
             peak_percent = 100.0 * tops / peak
 
         persistent = None
@@ -564,9 +546,7 @@ def _summary_rows(
             "p90_ms": _percentile(sorted_values, 0.90),
             "min_ms": sorted_values[0],
             "max_ms": sorted_values[-1],
-            "gpu_median_ms": (
-                float(statistics.median(gpu_values)) if gpu_values else None
-            ),
+            "gpu_median_ms": (float(statistics.median(gpu_values)) if gpu_values else None),
             "throughput_tops": tops,
             "peak_percent": peak_percent,
             "ratio_to_l0": None,
@@ -657,9 +637,7 @@ def _summary_columns(metadata: Mapping[str, Any]) -> list[str]:
     ]
 
 
-def _write_summary_csv(
-    path: Path, rows: list[dict[str, Any]], metadata: Mapping[str, Any]
-) -> None:
+def _write_summary_csv(path: Path, rows: list[dict[str, Any]], metadata: Mapping[str, Any]) -> None:
     columns = _summary_columns(metadata)
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
@@ -705,7 +683,7 @@ def _write_summary_markdown(
     gpu = metadata.get("gpu") if isinstance(metadata.get("gpu"), dict) else {}
     versions = metadata.get("versions") if isinstance(metadata.get("versions"), dict) else {}
     lines: list[str] = []
-    lines.append(f"# Pearl PoUW cost summary — {metadata.get('run_id', path.parent.name)}")
+    lines.append(f"# Pearl PoUW cost summary: {metadata.get('run_id', path.parent.name)}")
     lines.append("")
     lines.append(
         "> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, "
@@ -875,8 +853,7 @@ def _write_summary_markdown(
     l3_records = [
         record
         for record in records
-        if isinstance(_field(record, "stage"), str)
-        and _field(record, "stage") in L3_STAGES
+        if isinstance(_field(record, "stage"), str) and _field(record, "stage") in L3_STAGES
     ]
     if l3_records:
         lines.append(
@@ -945,9 +922,7 @@ def _write_summary_markdown(
         lines.append("")
         blocker_ops = [op for op, stats in l3.items() if stats.get("blocked")]
         if blocker_ops:
-            lines.append(
-                "Blocked proof generation operations: " + ", ".join(sorted(blocker_ops))
-            )
+            lines.append("Blocked proof generation operations: " + ", ".join(sorted(blocker_ops)))
             lines.append("")
         fixture_records = [
             record for record in l3_records if _field(record, "stage") == "L3_fixture_verify"
@@ -978,9 +953,11 @@ def _write_summary_markdown(
         "verifier measurements were unavailable or blocked."
     )
     lines.append("")
-    header = "| op | m | k | n | L2 median ms | L3 prove ms | L3 verify ms | " + " | ".join(
-        _rate_label(rate) for rate in rates
-    ) + " |"
+    header = (
+        "| op | m | k | n | L2 median ms | L3 prove ms | L3 verify ms | "
+        + " | ".join(_rate_label(rate) for rate in rates)
+        + " |"
+    )
     lines.append(header)
     lines.append("|---|---:|---:|---:|---:|---:|---:|" + "---:|" * len(rates))
     l2_rows = [row for row in rows if row["stage"] == "L2"]
@@ -1031,7 +1008,11 @@ def _write_summary_markdown(
                     k = item.get("k")
                     n = item.get("n")
                     per = item.get("per_layer", 1)
-                    if not isinstance(op_name, str) or not isinstance(k, int) or not isinstance(n, int):
+                    if (
+                        not isinstance(op_name, str)
+                        or not isinstance(k, int)
+                        or not isinstance(n, int)
+                    ):
                         complete = False
                         break
                     if per == 0:
@@ -1040,8 +1021,7 @@ def _write_summary_markdown(
                     records_for_op = [
                         record
                         for record in records
-                        if _field(record, "stage") == stage
-                        and _field(record, "shape") == shape
+                        if _field(record, "stage") == stage and _field(record, "shape") == shape
                     ]
                     value = median_ms(records_for_op)
                     if value is None:
@@ -1057,14 +1037,17 @@ def _write_summary_markdown(
                     op_name = item.get("op")
                     k = item.get("k")
                     n = item.get("n")
-                    if not isinstance(op_name, str) or not isinstance(k, int) or not isinstance(n, int):
+                    if (
+                        not isinstance(op_name, str)
+                        or not isinstance(k, int)
+                        or not isinstance(n, int)
+                    ):
                         continue
                     lm_shape = Shape(op_name, m, k, n)
                     records_for_lm = [
                         record
                         for record in records
-                        if _field(record, "stage") == stage
-                        and _field(record, "shape") == lm_shape
+                        if _field(record, "stage") == stage and _field(record, "shape") == lm_shape
                     ]
                     lm_timing = median_ms(records_for_lm)
                     if lm_timing is not None:
@@ -1110,9 +1093,7 @@ def write_report(run_dir: Path) -> tuple[Path, Path]:
     csv_path = run_dir / "summary.csv"
     md_path = run_dir / "summary.md"
     _write_summary_csv(csv_path, rows, metadata)
-    _write_summary_markdown(
-        md_path, metadata, records, rows, peak, calibration_rows, l3
-    )
+    _write_summary_markdown(md_path, metadata, records, rows, peak, calibration_rows, l3)
     return csv_path, md_path
 
 
@@ -1152,8 +1133,10 @@ def validate_run(run_dir: Path) -> list[str]:
             issues.append(f"metadata missing required field: {field_name}")
     for field_name in HASH_FIELDS:
         value = metadata.get(field_name)
-        if not isinstance(value, str) or len(value) != 64 or any(
-            char not in "0123456789abcdef" for char in value.lower()
+        if (
+            not isinstance(value, str)
+            or len(value) != 64
+            or any(char not in "0123456789abcdef" for char in value.lower())
         ):
             issues.append(f"metadata field {field_name} is not a 64-hex digest")
     gpu = metadata.get("gpu")
@@ -1209,8 +1192,7 @@ def validate_run(run_dir: Path) -> list[str]:
         present_shapes = {
             record.get("shape")
             for record in normalized
-            if record.get("status") in TERMINAL_STATUSES
-            and isinstance(record.get("shape"), Shape)
+            if record.get("status") in TERMINAL_STATUSES and isinstance(record.get("shape"), Shape)
         }
         try:
             configured = list(iter_shapes(shapes_config))
@@ -1291,8 +1273,7 @@ def validate_run(run_dir: Path) -> list[str]:
             leaked = sorted(key for key in forbidden_l2_info if key in info)
             if leaked:
                 issues.append(
-                    "L3 proof/verifier fields appear inside an L2 record: "
-                    + ", ".join(leaked)
+                    "L3 proof/verifier fields appear inside an L2 record: " + ", ".join(leaked)
                 )
             substage = info.get("substage_ms")
             if isinstance(substage, dict):
@@ -1329,17 +1310,13 @@ def validate_run(run_dir: Path) -> list[str]:
                 or info.get("returncode") not in (None, 0)
                 or info.get("exit_code") not in (None, 0)
             )
-            if accepted is True and (
-                record.get("status") != "ok" or process_failed or markers
-            ):
+            if accepted is True and (record.get("status") != "ok" or process_failed or markers):
                 issues.append(
                     f"accepted verifier response recorded from a failed process "
                     f"(stage={stage}, status={record.get('status')!r})"
                 )
             if accepted is True and stage == "L3_verify" and info.get("worker_verify_ms") is None:
-                issues.append(
-                    "accepted L3_verify record is missing worker_verify_ms"
-                )
+                issues.append("accepted L3_verify record is missing worker_verify_ms")
 
     # Deduplicate issue strings while preserving the first-seen order.
     deduped: list[str] = []

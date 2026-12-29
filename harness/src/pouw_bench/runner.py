@@ -10,10 +10,11 @@ import platform
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import torch
 
@@ -240,9 +241,7 @@ def collect_metadata(
     return {
         "schema_version": 1,
         "run_id": out_dir.name,
-        "started_utc": datetime.now(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z"),
+        "started_utc": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "git_commit": _command_output(["git", "rev-parse", "HEAD"], cwd=ROOT),
         "pearl_commit": _pearl_commit(),
         "uv_lock_sha256": _sha256_file(UV_LOCK_PATH),
@@ -315,7 +314,7 @@ class _Recorder:
         self._log.close()
 
     def log(self, message: str) -> None:
-        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         self._log.write(f"{stamp} {message}\n")
         self._log.flush()
 
@@ -392,15 +391,11 @@ def _stage_complete(
     return True
 
 
-def _shape_complete(
-    recorder: _Recorder, shape: Shape, config: dict[str, Any]
-) -> bool:
+def _shape_complete(recorder: _Recorder, shape: Shape, config: dict[str, Any]) -> bool:
     if ("L1_commit", shape, 0) not in recorder.keys:
         return False
     for stage, _method, _cuda in TIMED_STAGES:
-        if not _stage_complete(
-            recorder, stage, shape, config, require_setup=False
-        ):
+        if not _stage_complete(recorder, stage, shape, config, require_setup=False):
             return False
     return True
 
@@ -449,11 +444,7 @@ def _run_stage_once(
     result = timed_result.value
     mem = memory_snapshot()
     host_ms = float(timed_result.host_ms)
-    gpu_ms = (
-        float(timed_result.gpu_ms)
-        if timed_result.gpu_ms is not None
-        else None
-    )
+    gpu_ms = float(timed_result.gpu_ms) if timed_result.gpu_ms is not None else None
     if result.status == "ok":
         info: dict[str, Any] = {"job_id": job.job_id}
         if result.substage_ms:
@@ -563,9 +554,7 @@ def _run_correctness_gate(
             continue
         if result.status != "ok":
             status = (
-                result.status
-                if result.status in {"error", "blocked", "unsupported"}
-                else "error"
+                result.status if result.status in {"error", "blocked", "unsupported"} else "error"
             )
             recorder.write(
                 _make_record(
@@ -630,9 +619,7 @@ def _run_miss_shape(
             )
             return
         persistent_memory = memory_snapshot()
-        gate_ok, skip_stages = _run_correctness_gate(
-            recorder, backend, job, key_hex=fixed_key_hex
-        )
+        gate_ok, skip_stages = _run_correctness_gate(recorder, backend, job, key_hex=fixed_key_hex)
         if not gate_ok:
             return
 
@@ -657,9 +644,7 @@ def _run_miss_shape(
         for stage, method, use_cuda in TIMED_STAGES:
             if stage in skip_stages or (stage, shape) in recorder.unsupported:
                 continue
-            if _stage_complete(
-                recorder, stage, shape, config, require_setup=False
-            ):
+            if _stage_complete(recorder, stage, shape, config, require_setup=False):
                 continue
             stopped = False
             for phase, start in (("warmup", 0), ("timed", warmup)):
@@ -883,11 +868,7 @@ def _run_l3_shape(
                 continue
 
             if l0_result.status == "unsupported" or l2_result.status == "unsupported":
-                detail = "; ".join(
-                    part
-                    for part in (l0_result.detail, l2_result.detail)
-                    if part
-                )
+                detail = "; ".join(part for part in (l0_result.detail, l2_result.detail) if part)
                 recorder.write(
                     _make_record(
                         stage="L3_prove",
@@ -902,11 +883,7 @@ def _run_l3_shape(
                 )
                 continue
             if l0_result.status != "ok" or l2_result.status != "ok":
-                detail = "; ".join(
-                    part
-                    for part in (l0_result.detail, l2_result.detail)
-                    if part
-                )
+                detail = "; ".join(part for part in (l0_result.detail, l2_result.detail) if part)
                 recorder.write(
                     _make_record(
                         stage="L3_prove",
@@ -920,9 +897,9 @@ def _run_l3_shape(
                     )
                 )
                 continue
-            if not _outputs_equal(
-                l0_result.artifact.output, expected
-            ) or not _outputs_equal(l2_result.artifact.output, expected):
+            if not _outputs_equal(l0_result.artifact.output, expected) or not _outputs_equal(
+                l2_result.artifact.output, expected
+            ):
                 recorder.write(
                     _make_record(
                         stage="L3_prove",
@@ -1044,9 +1021,7 @@ def _run_l3_shape(
                 )
             else:
                 status = (
-                    l3_result.status
-                    if l3_result.status in {"error", "unsupported"}
-                    else "error"
+                    l3_result.status if l3_result.status in {"error", "unsupported"} else "error"
                 )
                 recorder.write(
                     _make_record(
@@ -1152,9 +1127,7 @@ def run_experiment(
             encoding="utf-8",
         )
 
-    recorder = _Recorder(
-        samples_path, log_path, existing_records, resume=resume
-    )
+    recorder = _Recorder(samples_path, log_path, existing_records, resume=resume)
     try:
         recorder.log(f"run start out_dir={out_dir}")
         for shape in iter_shapes(shapes_config):
@@ -1172,15 +1145,11 @@ def run_experiment(
                 not isinstance(dims, (list, tuple))
                 or len(dims) != 3
                 or any(
-                    isinstance(value, bool)
-                    or not isinstance(value, int)
-                    or value <= 0
+                    isinstance(value, bool) or not isinstance(value, int) or value <= 0
                     for value in dims
                 )
             ):
-                raise ValueError(
-                    f"calibration shape must be three positive integers: {dims!r}"
-                )
+                raise ValueError(f"calibration shape must be three positive integers: {dims!r}")
             calibration_shape = Shape(
                 op="calibration", m=int(dims[0]), k=int(dims[1]), n=int(dims[2])
             )
@@ -1197,17 +1166,11 @@ def run_experiment(
         if not isinstance(l3_m_values, list):
             raise ValueError("l3_m_values must be a list of positive integers")
         for l3_m in l3_m_values:
-            if (
-                isinstance(l3_m, bool)
-                or not isinstance(l3_m, int)
-                or l3_m <= 0
-            ):
+            if isinstance(l3_m, bool) or not isinstance(l3_m, int) or l3_m <= 0:
                 raise ValueError("l3_m_values must contain positive integers")
         for op in shapes_config["ops"]:
             for l3_m in l3_m_values:
-                l3_shape = Shape(
-                    op=op["op"], m=int(l3_m), k=int(op["k"]), n=int(op["n"])
-                )
+                l3_shape = Shape(op=op["op"], m=int(l3_m), k=int(op["k"]), n=int(op["n"]))
                 _run_l3_shape(
                     recorder,
                     backend,
@@ -1219,8 +1182,7 @@ def run_experiment(
                 )
 
         blocked_present = any(
-            record.stage == "L3_prove" and record.status == "blocked"
-            for record in recorder.records
+            record.stage == "L3_prove" and record.status == "blocked" for record in recorder.records
         )
         if blocked_present:
             _run_fixture_fallback(recorder, fixture_verifier)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import secrets
 import uuid
 from collections.abc import Callable
-from dataclasses import replace
-from typing import Any, Protocol
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, Protocol
 
 from .records import (
     EASIEST_TARGET,
@@ -18,12 +18,18 @@ from .records import (
 )
 
 
+@dataclass
+class StageResult:
+    status: Literal["ok", "unsupported", "error", "blocked"]
+    artifact: Any = None
+    detail: str = ""
+    substage_ms: dict[str, float] = field(default_factory=dict)
+
+
 class ProverBackend(Protocol):
     def new_job(self, shape: Shape, *, key: bytes, target: int) -> Job: ...
 
-    def verification_request(
-        self, job: Job, artifact: dict[str, Any]
-    ) -> VerificationRequest: ...
+    def verification_request(self, job: Job, artifact: dict[str, Any]) -> VerificationRequest: ...
 
 
 class Coordinator:
@@ -35,9 +41,7 @@ class Coordinator:
         self._backend = backend
         self._verify = verify
 
-    def new_job(
-        self, shape: Shape, *, hit: bool, key: bytes | None = None
-    ) -> Job:
+    def new_job(self, shape: Shape, *, hit: bool, key: bytes | None = None) -> Job:
         if key is None:
             key = secrets.token_bytes(32)
         target = EASIEST_TARGET if hit else HARDEST_TARGET

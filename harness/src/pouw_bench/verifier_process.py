@@ -8,8 +8,8 @@ import sys
 from collections.abc import Sequence
 
 from .records import (
-    VerificationRequest,
     Verdict,
+    VerificationRequest,
     VerifierResponse,
     canonical_json,
     verifier_response_from_dict,

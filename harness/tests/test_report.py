@@ -16,7 +16,6 @@ from pouw_bench.report import (
 )
 from pouw_bench.runner import SampleRecord
 
-
 ROOT = Path(__file__).resolve().parents[2]
 FIXED_KEY_HEX = "11" * 32
 
@@ -160,10 +159,25 @@ def sample_records() -> list[SampleRecord]:
             gpu_ms=5.0,
             repeat=1,
             memory={"allocated": 10, "reserved": 20, "max_allocated": 300, "max_reserved": 400},
-            info={"persistent_memory": {"allocated": 100, "reserved": 200, "max_allocated": 100, "max_reserved": 200}},
+            info={
+                "persistent_memory": {
+                    "allocated": 100,
+                    "reserved": 200,
+                    "max_allocated": 100,
+                    "max_reserved": 200,
+                }
+            },
         ),
         rec("L2", shape, host_ms=20.0, repeat=1),
-        rec("L2", shape, status="unsupported", host_ms=0.0, phase="gate", repeat=0, detail="no kernel"),
+        rec(
+            "L2",
+            shape,
+            status="unsupported",
+            host_ms=0.0,
+            phase="gate",
+            repeat=0,
+            detail="no kernel",
+        ),
         rec(
             "L3_prove",
             l3_shape,
@@ -249,15 +263,11 @@ def test_write_report_uses_only_timed_ok_for_stats_and_marks_missing_values_blan
     assert float(row["p90_ms"]) == pytest.approx(13.6)
     assert float(row["min_ms"]) == pytest.approx(10.0)
     assert float(row["max_ms"]) == pytest.approx(14.0)
-    assert float(row["throughput_tops"]) == pytest.approx(
-        throughput_tops(128, 5120, 5120, 12.0)
-    )
+    assert float(row["throughput_tops"]) == pytest.approx(throughput_tops(128, 5120, 5120, 12.0))
     assert float(row["peak_percent"]) > 0
 
     q_l2 = [
-        row
-        for row in rows
-        if row["stage"] == "L2" and row["op"] == "q_proj" and row["m"] == "128"
+        row for row in rows if row["stage"] == "L2" and row["op"] == "q_proj" and row["m"] == "128"
     ]
     # The unsupported gate record for L2 must not create a timed result or zero.
     assert len(q_l2) == 1
@@ -270,7 +280,18 @@ def test_write_report_uses_only_timed_ok_for_stats_and_marks_missing_values_blan
 
     # A run missing L0 has a blank L2/L0 ratio, not zero.
     l2_only_records = [
-        record for record in sample_records() if record.stage not in {"L0_int8", "L0_bf16", "L1_commit", "L1_tensor_hash", "L1_noise", "L3_prove", "L3_verify"}
+        record
+        for record in sample_records()
+        if record.stage
+        not in {
+            "L0_int8",
+            "L0_bf16",
+            "L1_commit",
+            "L1_tensor_hash",
+            "L1_noise",
+            "L3_prove",
+            "L3_verify",
+        }
     ]
     l2_only = write_run(tmp_path / "l0-missing", l2_only_records)
     # It needs calibration L0 for validation/peak; add it back only under calibration.
@@ -301,11 +322,7 @@ def test_write_report_uses_only_timed_ok_for_stats_and_marks_missing_values_blan
 def test_blocked_l3_yields_blank_amortized_values(tmp_path):
     records = sample_records()
     l3_shape = Shape("q_proj", 64, 5120, 5120)
-    records = [
-        record
-        for record in records
-        if record.stage not in {"L3_prove", "L3_verify"}
-    ]
+    records = [record for record in records if record.stage not in {"L3_prove", "L3_verify"}]
     records.append(
         rec(
             "L3_prove",

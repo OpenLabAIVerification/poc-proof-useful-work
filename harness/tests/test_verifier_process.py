@@ -41,10 +41,7 @@ def test_valid_worker_json_is_accepted():
 
 
 def test_optional_metrics_may_be_omitted():
-    code = (
-        "import json; "
-        "print(json.dumps({'verdict': {'accepted': True, 'reason': 'ok'}}))"
-    )
+    code = "import json; print(json.dumps({'verdict': {'accepted': True, 'reason': 'ok'}}))"
     response = run_verifier(make_request(), argv=worker(code))
     assert response.verdict == Verdict(accepted=True, reason="ok")
     assert response.worker_verify_ms is None
@@ -52,11 +49,7 @@ def test_optional_metrics_may_be_omitted():
 
 
 def test_nonzero_exit_is_rejected_with_bounded_detail():
-    code = (
-        "import sys; "
-        "sys.stderr.write('boom ' + 'x' * 100000); "
-        "sys.exit(2)"
-    )
+    code = "import sys; sys.stderr.write('boom ' + 'x' * 100000); sys.exit(2)"
     response = run_verifier(make_request(), argv=worker(code))
     assert response.verdict.accepted is False
     assert "boom" in response.verdict.reason
@@ -81,10 +74,7 @@ def test_missing_verdict_field_is_rejected():
 
 
 def test_wrong_field_types_are_rejected():
-    code = (
-        "import json; "
-        "print(json.dumps({'verdict': {'accepted': 'yes', 'reason': 'ok'}}))"
-    )
+    code = "import json; print(json.dumps({'verdict': {'accepted': 'yes', 'reason': 'ok'}}))"
     response = run_verifier(make_request(), argv=worker(code))
     assert response.verdict.accepted is False
 
