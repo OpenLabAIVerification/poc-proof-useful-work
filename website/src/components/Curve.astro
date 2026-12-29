@@ -1,0 +1,137 @@
+---
+// L2 against the batch size: four lines, because operations with the same output width overlap.
+import { batches, minBatch, ops, row, time } from "../lib/run.mjs";
+
+const ms = batches.filter((m: number) => m >= minBatch);
+const groups = [
+  { name: "LM head", ids: ["lm_head"] },
+  { name: "Gate, Up, Down", ids: ["gate_proj", "up_proj", "down_proj"] },
+  { name: "Q, O", ids: ["q_proj", "o_proj"] },
+  { name: "K, V", ids: ["k_proj", "v_proj"] },
+];
+const ticks: [number, string][] = [[100, "100 ms"], [1e3, "1 s"], [1e4, "10 s"], [1e5, "100 s"], [1e6, "1,000 s"]];
+const x = (i: number) => (i / (ms.length - 1)) * 100;
+const y = (v: number) => 100 - ((Math.log10(v) - 2) / 4) * 100;
+const value = (id: string, m: number) => row("L2", id, m).median_ms;
+---
+
+<figure class="fig not-content">
+  <h3>One noised product, by number of tokens in the batch</h3>
+  <div class="plot" role="img" aria-label="Line chart with a logarithmic time axis. From 128 to 1,024 tokens, the noised product takes about four times as long. The LM head is the slowest operation, the K and V projections are the fastest.">
+    {
+      ticks.map(([v, label]) => (
+        <span class="tick label" style={`--y:${y(v)}%`}>
+          {label}
+        </span>
+      ))
+    }
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      {ticks.map(([v]) => <line class="grid" x1="0" x2="100" y1={y(v)} y2={y(v)} />)}
+      {
+        groups.flatMap((g) =>
+          g.ids.map((id) => <polyline points={ms.map((m: number, i: number) => `${x(i)},${y(value(id, m))}`).join(" ")} />),
+        )
+      }
+    </svg>
+    {
+      ops.flatMap(({ id }: { id: string }) =>
+        ms.map((m: number, i: number) => <i style={`--x:${x(i)}%;--y:${y(value(id, m))}%`} />),
+      )
+    }
+    {
+      groups.map((g) => (
+        <span class="name" style={`--y:${y(value(g.ids[0], ms.at(-1)))}%`}>
+          {g.name}
+        </span>
+      ))
+    }
+    {ms.map((m: number, i: number) => <span class="batch label" style={`--x:${x(i)}%`}>{m.toLocaleString("en-GB")}</span>)}
+  </div>
+  <figcaption><slot /></figcaption>
+  <details open>
+    <summary>Show the values</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="Values: noised product by batch size">
+      <table>
+        <thead><tr><th>Operation</th>{ms.map((m: number) => <th>{m.toLocaleString("en-GB")} tokens</th>)}</tr></thead>
+        <tbody>
+          {ops.map((o: { id: string; name: string }) => <tr><td>{o.name}</td>{ms.map((m: number) => <td>{time(value(o.id, m))}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<style>
+  .plot {
+    position: relative;
+    height: 21rem;
+    margin: 1.75rem 8rem 2.5rem 4rem;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  line,
+  polyline {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+  .grid {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  polyline {
+    stroke: var(--added);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  i {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--ground);
+    border-radius: 50%;
+    background: var(--added);
+    transform: translate(-50%, -50%);
+  }
+  span {
+    position: absolute;
+    white-space: nowrap;
+  }
+  .tick {
+    top: var(--y);
+    right: calc(100% + 0.8rem);
+    transform: translateY(-50%);
+  }
+  .name {
+    top: var(--y);
+    left: calc(100% + 0.8rem);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 550;
+    transform: translateY(-50%);
+  }
+  .batch {
+    top: calc(100% + 0.6rem);
+    left: var(--x);
+    transform: translateX(-50%);
+  }
+  @media (max-width: 44rem) {
+    .plot {
+      height: 17rem;
+      margin-right: 5.5rem;
+    }
+    .name {
+      width: max-content;
+      max-width: 5rem;
+      font-size: 0.8rem;
+      line-height: 1.15;
+      white-space: normal;
+    }
+  }
+</style>

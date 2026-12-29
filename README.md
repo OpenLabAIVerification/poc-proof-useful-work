@@ -3,11 +3,12 @@
 **A standalone harness that measures the prover and verifier cost of Pearl's proof of useful work on one NVIDIA H100 NVL, with every raw sample published.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/OpenLabAIVerification/poc-proof-useful-work/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/OpenLabAIVerification/poc-proof-useful-work/actions/workflows/ci.yml)
+[![Site](https://img.shields.io/github/actions/workflow/status/OpenLabAIVerification/poc-proof-useful-work/pages.yml?branch=main&style=for-the-badge&label=site&logo=astro&logoColor=white)](https://openlabaiverification.github.io/poc-proof-useful-work/)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-D22128?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](harness/pyproject.toml)
 [![Lint: ruff](https://img.shields.io/badge/lint-ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 
-**[Results](#results)** · **[Limits](#limits)** · **[Quickstart](#quickstart)** · **[Reproduce](#reproduce-the-run)** · **[Write-up](results/WRITEUP.md)** · **[Specification](docs/EXPERIMENT.md)**
+**[Site, with charts and a working toy](https://openlabaiverification.github.io/poc-proof-useful-work/)** · **[Results](#results)** · **[Limits](#limits)** · **[Quickstart](#quickstart)** · **[Reproduce](#reproduce-the-run)** · **[Write-up](results/WRITEUP.md)** · **[Specification](docs/EXPERIMENT.md)**
 
 Proof of useful work lets a party show how much compute it spent through matrix products it needed anyway. That makes it a candidate for checking compute limits on AI data centres. [Pearl](https://github.com/pearl-research-labs/pearl) implements it: the prover adds low-rank noise to a matrix product, hashes the output tiles, and proves a winning tile in zero knowledge. This repository takes Pearl's prover and verifier out of their blockchain, runs them on the layer shapes of Qwen2.5-32B-Instruct, and records what each stage costs.
 
@@ -74,6 +75,7 @@ The published run took about two days, restarts included. `--resume` continues a
 | --- | --- |
 | [`harness/`](harness/) | The benchmark: configuration, Pearl build scripts, Python package, tests |
 | [`results/`](results/README.md) | Raw samples, metadata and summaries of each run, and the long write-up |
+| [`website/`](website/) | The site: Astro Starlight, with every measured number read from `results/` |
 | [`docs/`](docs/) | The experiment's specification, and an open problem on Pearl's hardness assumption |
 
 ## Contributing, citation and licence

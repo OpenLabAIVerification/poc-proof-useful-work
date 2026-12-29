@@ -1,0 +1,108 @@
+---
+// What the L2 clock covered, and what ran before and after it.
+import { proofs, range, span } from "../lib/run.mjs";
+
+const over = (key: "proveMs" | "verifyMs") => {
+  const all = proofs.map((p) => p[key]);
+  return span({ min: Math.min(...all), max: Math.max(...all) });
+};
+const parts = [
+  {
+    title: "Before the clock",
+    note: "Timed on its own, as L1",
+    steps: [
+      { name: "Hash the inputs", time: span(range("L1_tensor_hash")) },
+      { name: "Draw the noise", time: span(range("L1_noise")) },
+    ],
+  },
+  {
+    title: `On the clock: ${span(range("L2"))}`,
+    note: "The stage called L2, not split further",
+    timed: true,
+    steps: [
+      { name: "Add the noise" },
+      { name: "Multiply, tile by tile" },
+      { name: "Hash each tile" },
+      { name: "Compare with the target" },
+      { name: "Remove the noise" },
+    ],
+  },
+  {
+    title: "Only when a tile wins",
+    note: "Measured once for each operation",
+    steps: [
+      { name: "Write the proof", time: over("proveMs") },
+      { name: "Verify the proof", time: over("verifyMs") },
+    ],
+  },
+];
+---
+
+<figure class="fig not-content">
+  <h3>One job, and the part that was timed as L2</h3>
+  <ol class="parts">
+    {
+      parts.map((p) => (
+        <li class:list={[p.timed && "timed"]}>
+          <div class="head">
+            <b>{p.title}</b>
+            <span class="label">{p.note}</span>
+          </div>
+          <ol>
+            {p.steps.map((s: { name: string; time?: string }) => (
+              <li>
+                {s.name}
+                {s.time && <span class="label">{s.time}</span>}
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style>
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    margin: 0 !important;
+  }
+  .parts {
+    display: grid;
+    gap: 1.75rem 1.5rem;
+  }
+  .parts > li {
+    border-top: 3px solid var(--sl-color-gray-5);
+  }
+  .parts > .timed {
+    border-top-color: var(--added);
+  }
+  .head {
+    padding-block: 0.7rem 0.8rem;
+  }
+  b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  ol ol li {
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--rule);
+    color: var(--sl-color-gray-1);
+  }
+  ol ol span {
+    display: block;
+    margin-top: 0.1rem;
+  }
+  @media (min-width: 44rem) {
+    .parts {
+      grid-template-columns: 1fr 1.25fr 1fr;
+    }
+  }
+</style>

@@ -26,6 +26,7 @@ A standalone harness that measures the cost of Pearl's proof-of-useful-work prov
 ```sh
 make check      # everything CI runs, in the same order; needs uv, no GPU
 make test       # only the tests that need no GPU and no Pearl build
+make docs       # build and link-check the site; needs Node 24 and pnpm
 
 # On an H100 NVL, x86-64 Linux, no root:
 harness/scripts/bootstrap.sh && harness/scripts/build_pearl.sh && harness/scripts/check_env.sh
@@ -47,3 +48,4 @@ Plain, dense, active voice, British spelling. No em or en dashes. Claim only wha
 | `harness/src/pouw_bench/report.py` | Validation and summaries |
 | `harness/patches/` | The patch that frees Pearl from its gateway |
 | `results/<run-id>/` | One run's evidence |
+| `website/src/lib/run.mjs` | The only source of measured numbers on the site: never type one into a page |

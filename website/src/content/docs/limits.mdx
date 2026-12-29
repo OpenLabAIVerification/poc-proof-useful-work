@@ -1,0 +1,49 @@
+---
+title: Limits and corrections
+description: What the measurements do not support, and what we got wrong and corrected.
+---
+
+import { int, ratios } from "../../lib/run.mjs";
+
+## What these numbers do not support
+
+<dl class="record not-content">
+  <div>
+    <dt>A GPU cost for Pearl</dt>
+    <dd>Its stages ran on CPU reference code, which loops over the tiles in Python. The CUDA kernels were not called.</dd>
+  </div>
+  <div>
+    <dt>A comparison with another machine</dt>
+    <dd>The run did not record the host CPU: neither its model, nor its cores, nor the number of threads.</dd>
+  </div>
+  <div>
+    <dt>Serving overhead</dt>
+    <dd>Each stage ran alone. No model was being served: there was no scheduler and no KV cache.</dd>
+  </div>
+  <div>
+    <dt>Verified inference</dt>
+    <dd>The inputs were synthetic, and no model output was checked.</dd>
+  </div>
+  <div>
+    <dt>The security of the scheme</dt>
+    <dd>Whether the noised product has a shortcut is an open question. We did not study it here.</dd>
+  </div>
+</dl>
+
+## Corrections
+
+Both are dated 29 December 2026. The raw records did not change.
+
+### The stages ran on the CPU
+
+The first report presented the hashing, noise and noised-product timings as the cost of Pearl on an H100. They are timings of Pearl's CPU reference code. Only the plain products ran on the GPU.
+
+### The L2 clock did not cover hashing or noise
+
+The first report split L2 into noise, hashing and a remainder, and concluded that the cost was not in the useful arithmetic. The harness computes the noise and the hashes before the L2 clock starts, so that split was not valid. We withdrew it. Nobody has yet measured which part of L2 dominates.
+
+The same review found that the smallest ratio in the report, {int(ratios[0].ratio_to_l0)}, came from an unusually slow baseline. [The results page](/poc-proof-useful-work/results/#the-plain-product-and-a-baseline-to-distrust) shows it.
+
+## The decision, for now
+
+On these numbers, the experiment concluded that running this implementation next to model serving on the same GPU needs a different design first. That conclusion rests on CPU timings, so it must be revisited after the rerun on CUDA kernels.

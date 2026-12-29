@@ -1,0 +1,45 @@
+---
+title: What was timed
+description: Which part of a Pearl job each number covers, which hardware ran it, and under which conditions.
+---
+
+import Timer from "../../components/Timer.astro";
+import { count, int, meta, row, time } from "../../lib/run.mjs";
+
+export const k = row("L0_int8", "k_proj", 128);
+
+We took Pearl's prover and verifier out of their blockchain, gave them the layer shapes of Qwen2.5-32B-Instruct, and timed each stage on its own.
+
+<Timer>
+  The harness hashes the inputs and draws the noise before the L2 clock starts. A full job on the CPU reference code therefore costs more than L2 alone.
+</Timer>
+
+## Two kinds of hardware
+
+| Stage | Ran on | Code |
+| --- | --- | --- |
+| Plain int8 product, bf16 product | GPU | Pearl's CUDA kernel, PyTorch |
+| Hashing, noise, noised product | CPU | Pearl's reference code, `miner_base` |
+| Proof | Host | Pearl's zero-knowledge prover |
+| Verification | Host, in a separate process | Our harness and Pearl's verifier |
+
+:::caution[Do not read these as GPU costs of Pearl]
+Pearl also has CUDA kernels for its own stages. This run did not call them. A rerun that does is pending.
+:::
+
+## Conditions
+
+| | |
+| --- | --- |
+| GPU | {meta.gpu.name}, {meta.gpu.power_limit_w} W limit, driver {meta.gpu.driver_version}, no other GPU process when the run started |
+| Host CPU | Not recorded |
+| Software | Python {meta.versions.python}, PyTorch {meta.versions.torch}, CUDA {meta.versions.cuda} |
+| Pearl | Commit <code>{meta.pearl_commit.slice(0, 7)}</code> |
+| Inputs | Synthetic int8 matrices, one fixed key |
+| Timings | {meta.experiment_config.warmup_repeats} warm-ups, then {count.repeats} timed runs for each stage and shape |
+| Proofs | {meta.experiment_config.l3_repeats} run for each operation, at {meta.experiment_config.l3_m_values[0]} tokens, with the target set so that a tile always wins |
+| Records | {int(count.records)}, with {count.errors} errors |
+
+## How the clocks work
+
+All timings on this site are wall-clock times on the host. For GPU stages they include two synchronisations with the GPU, which matter when the product itself is short. For the K projection at 128 tokens the wall clock says {time(k.median_ms)}, and the GPU's own timer says {time(k.gpu_median_ms)}. Both are in the [records](https://github.com/OpenLabAIVerification/poc-proof-useful-work/tree/main/results/2026-12-15-h100-nvl).

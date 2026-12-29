@@ -1,0 +1,71 @@
+---
+title: Results
+description: Timings of Pearl's stages, its proofs and the plain matrix product, with the raw samples behind them.
+---
+
+import Coverage from "../../components/Coverage.astro";
+import Curve from "../../components/Curve.astro";
+import Ladder from "../../components/Ladder.astro";
+import Strip from "../../components/Strip.astro";
+import { count, int, minBatch, ops, peak, proofs, range, ratios, row, samples, span, stage, time } from "../../lib/run.mjs";
+
+export const raw = (op) => samples("L0_int8", op, 128).map((v, i) => ({ v, name: `Timing ${i + 1}` }));
+export const share = stage("L0_int8").map((r) => r.peak_percent).sort((a, b) => a - b);
+export const small = ratios[0];
+export const next = ratios[1];
+
+One run, on one H100 NVL host. Pearl's own stages ran on its CPU reference code: [what was timed](/poc-proof-useful-work/what-was-timed/) explains what that means.
+
+<Ladder />
+
+## The noised product grows slower than the batch
+
+<Curve>
+  Medians of {count.repeats} timings on Pearl's CPU reference code. Eight times more tokens cost about four times more, which fits with part of the work depending only on the weights. Operations with the same output width overlap, so they share a line label.
+</Curve>
+
+## Small batches are refused
+
+<Coverage>
+  Pearl's reference code needs at least as many rows as the noise rank, {minBatch}. It refused {count.unsupported} of the {count.shapes} shapes, and the records keep each refusal. A model that generates text one token per user needs {minBatch} users at once to fill a batch. Whether the CUDA kernels have the same limit was not tested.
+</Coverage>
+
+## Writing a proof is slow, checking it is faster
+
+<Strip
+  title="Writing and verifying one proof"
+  linear
+  domain={[-8000, 84000]}
+  ticks={[[0, "0 s"], [20000, "20 s"], [40000, "40 s"], [60000, "60 s"], [80000, "80 s"]]}
+  format={time}
+  rows={[
+    { label: "Write", note: "Host, 8 proofs", kind: "added", points: proofs.map((p) => ({ v: p.proveMs, name: p.name })) },
+    { label: "Verify", note: "Separate process, 8 proofs", kind: "added", points: proofs.map((p) => ({ v: p.verifyMs, name: p.name })) },
+  ]}
+>
+  One proof for each operation at {minBatch} tokens, each timed once, so there is no spread to report. Every proof is {int(proofs[0].bytes)} bytes, and the verifier accepted all {proofs.length}. The slowest to write is the Down projection, the operation with the longest inner dimension.
+</Strip>
+
+## The plain product, and a baseline to distrust
+
+The best plain int8 rate we measured is {int(peak.throughput_tops)} TOPS (trillion operations a second, counting a multiply and an add as two), on matrices of {int(peak.m)} by {int(peak.m)}. At the model's shapes the same kernel reaches between {share[0].toFixed(1)}% and {share.at(-1).toFixed(0)}% of that rate, because small products do not fill the GPU.
+
+<Strip
+  title="Two operations with identical shapes, 128 tokens"
+  linear
+  domain={[-0.04, 0.48]}
+  ticks={[[0, "0 ms"], [0.1, "0.1 ms"], [0.2, "0.2 ms"], [0.3, "0.3 ms"], [0.4, "0.4 ms"]]}
+  format={time}
+  rows={[
+    { label: "K projection", note: `GPU, median ${time(row("L0_int8", "k_proj", 128).median_ms)}`, kind: "plain", points: raw("k_proj") },
+    { label: "V projection", note: `GPU, median ${time(row("L0_int8", "v_proj", 128).median_ms)}`, kind: "plain", points: raw("v_proj") },
+  ]}
+>
+  All {count.repeats} timings of each. The two products have the same dimensions, so they should cost the same, yet one series is about three times slower. We do not know why.
+</Strip>
+
+This is why we do not headline a ratio. Dividing the CPU timing of a noised product by the GPU timing of a plain one gives between {int(small.ratio_to_l0)} and {int(ratios.at(-1).ratio_to_l0)}. The low end rests on the slow series above: the next smallest value is {int(next.ratio_to_l0)}. And both ends compare two different machines.
+
+## The full tables
+
+The repository has the [generated summary](https://github.com/OpenLabAIVerification/poc-proof-useful-work/blob/main/results/2026-12-15-h100-nvl/summary.md) of every shape and stage, and the [long write-up](https://github.com/OpenLabAIVerification/poc-proof-useful-work/blob/main/results/WRITEUP.md) with memory use and the authors' interpretation.

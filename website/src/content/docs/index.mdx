@@ -1,0 +1,47 @@
+---
+title: What does Pearl cost?
+description: Pearl turns matrix products into proof of useful work. Every stage timed on one NVIDIA H100 NVL host, with every raw sample published.
+template: splash
+hero:
+  title: What does Pearl cost?
+  tagline: Pearl turns the matrix products of an AI workload into proof of work. We timed each stage of it on one NVIDIA H100 NVL host. Pearl's own stages ran on its CPU reference code, so what they cost on a GPU is still unknown.
+  actions:
+    - text: See the results
+      link: /poc-proof-useful-work/results/
+      variant: primary
+    - text: How the protocol works
+      link: /poc-proof-useful-work/how-it-works/
+      variant: secondary
+---
+
+import Ladder from "../../components/Ladder.astro";
+import { count, int, proofs, range, span } from "../../lib/run.mjs";
+
+## From a tenth of a millisecond to nearly five minutes
+
+<Ladder />
+
+## What this says
+
+<dl class="record not-content">
+  <div>
+    <dt>It shows</dt>
+    <dd>On Pearl's CPU reference code, one noised product at Qwen2.5-32B layer shapes takes {span(range("L2"))}. All {proofs.length} winning tiles we forced were proved, and a separate process accepted every proof.</dd>
+  </div>
+  <div>
+    <dt>It does not show</dt>
+    <dd>The cost of Pearl on a GPU, the overhead of serving a model with it, or that any model's output was verified. The inputs were synthetic.</dd>
+  </div>
+  <div>
+    <dt>What comes next</dt>
+    <dd>The same run on Pearl's CUDA kernels, which will give the first GPU cost.</dd>
+  </div>
+  <div>
+    <dt>Why it matters</dt>
+    <dd>Proof of useful work is a candidate for checking how much compute a data centre spent. It only helps if the extra work is small next to the useful work.</dd>
+  </div>
+</dl>
+
+## Do not take our word for it
+
+All {int(count.records)} records are in the repository, and one command checks that these numbers follow from them, on a laptop with no GPU. [Check it yourself](/poc-proof-useful-work/check/).

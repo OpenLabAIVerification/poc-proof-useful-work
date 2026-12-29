@@ -4,7 +4,7 @@ BIN := .venv-check/bin
 
 export PYTHONPATH := harness/src
 
-.PHONY: check lint test results
+.PHONY: check lint test results docs
 
 check: lint test results
 
@@ -25,3 +25,7 @@ results: .venv-check
 	$(BIN)/python -m pouw_bench validate --run $(RUN)
 	$(BIN)/python -m pouw_bench report --run $(RUN)
 	git diff --exit-code -- $(RUN)
+
+# The site. It needs Node 24 and pnpm, and reads its numbers from $(RUN).
+docs:
+	cd website && pnpm install --frozen-lockfile && pnpm test && pnpm build

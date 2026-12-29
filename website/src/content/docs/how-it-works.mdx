@@ -1,0 +1,40 @@
+---
+title: How the protocol works
+description: How Pearl turns a matrix product into a lottery ticket without changing the answer, with a working toy.
+---
+
+import Toy from "../../components/Toy.astro";
+
+AI models spend most of their compute on matrix products. Proof of useful work asks for evidence of that spending, without asking for extra, wasted work. Pearl does it by turning each product into a set of lottery tickets.
+
+## The idea in five steps
+
+1. **Commit.** The prover hashes both input matrices. The hash decides the noise, so nobody can choose inputs to suit noise they already know.
+2. **Add noise.** Low-rank noise is added to both matrices. Low rank means that it is built from a few thin columns, so its effect can be computed cheaply later.
+3. **Multiply.** The prover multiplies the noised matrices. This is about the same work as the product it wanted anyway.
+4. **Draw tickets.** The output is cut into tiles and each tile is hashed. A hash below the target wins, so more products mean more tickets, and more expected wins.
+5. **Remove the noise.** The prover subtracts the effect of the noise and gets the exact product back.
+
+A winning tile comes with a short proof. The verifier checks that proof and does not repeat the product.
+
+## Try it
+
+<Toy>
+  The stronger the square, the larger the number. The accent colour marks what Pearl adds. Draw a new key: the noise and the winning tiles change, but the product at the end does not. The toy runs the same algebra as Pearl's reference code, with far smaller matrices and a simpler hash.
+</Toy>
+
+## What the real protocol does differently
+
+| | This toy | Pearl, as measured |
+| --- | --- | --- |
+| Noise rank | 2 | 128 |
+| Tile that is hashed | 3 × 3 | 16 × 16 |
+| Hash | A 32-bit mix, once per tile | Keyed BLAKE3 over a transcript that grows with every 128 columns |
+| Noise seeds | A counter | A commitment to both inputs and the job |
+| Winning tile | Outlined | Opened with Merkle proofs and proved in zero knowledge |
+
+The values on the right are those of Pearl's [`NoisyGemm`](https://github.com/pearl-research-labs/pearl/blob/42dcf7777af880e4de14fe8334b35a76080aa64c/miner/miner-base/src/miner_base/noisy_gemm.py) at the commit we pinned, and of our harness.
+
+## What it rests on
+
+The scheme works only if the noised product has no shortcut: if noise can be multiplied faster than ordinary matrices, tickets become cheap and the count overstates the compute. This project measures cost. It does not test that assumption.
