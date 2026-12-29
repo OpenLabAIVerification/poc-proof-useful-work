@@ -50,7 +50,7 @@ export function job(key) {
 /** A tile wins when its hash, read as a number from 0 to 1, is below the target. */
 export const wins = (tile, target) => tile.hash / 2 ** 32 < target;
 
-/** One matrix as SVG squares: the darker, the larger. */
+/** One matrix as SVG squares: the stronger, the larger. */
 export const squares = (matrix) => {
   const all = matrix.flat();
   const [low, high] = [Math.min(...all), Math.max(...all)];
