@@ -19,9 +19,7 @@ def make_run_dir(tmp_path: Path) -> Path:
         host_ms=1.0,
         gpu_ms=1.0,
     )
-    (run_dir / "samples.jsonl").write_text(
-        canonical_json(record) + "\n", encoding="utf-8"
-    )
+    (run_dir / "samples.jsonl").write_text(canonical_json(record) + "\n", encoding="utf-8")
     return run_dir
 
 

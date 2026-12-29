@@ -34,7 +34,9 @@ def _to_jsonable(value: Any, *, path: str = "value") -> Any:
         result: dict[str, Any] = {}
         for key, item in value.items():
             if not isinstance(key, str):
-                raise TypeError(f"{path}: JSON object keys must be strings, got {type(key).__name__}")
+                raise TypeError(
+                    f"{path}: JSON object keys must be strings, got {type(key).__name__}"
+                )
             result[key] = _to_jsonable(item, path=f"{path}.{key}")
         return result
     raise TypeError(f"{path}: not a JSON value: {type(value).__name__}")

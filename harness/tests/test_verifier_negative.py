@@ -74,9 +74,7 @@ def test_verifier_rejects_target_the_transcript_does_not_meet(valid_context):
     data = _request_dict(request)
     transcript = bytes.fromhex(data["artifact"]["transcript"])
     pow_key = bytes.fromhex(data["public_inputs"]["commitment_a_hex"])
-    transcript_hash = int.from_bytes(
-        blake3.blake3(transcript, key=pow_key).digest(), "little"
-    )
+    transcript_hash = int.from_bytes(blake3.blake3(transcript, key=pow_key).digest(), "little")
     if transcript_hash == 0:
         pytest.skip("random transcript hash was zero")
     data["public_inputs"]["target"] = transcript_hash - 1
@@ -88,9 +86,7 @@ def test_verifier_rejects_target_the_transcript_does_not_meet(valid_context):
 def test_verifier_rejects_proof_for_a_different_job(valid_context):
     backend, request = valid_context
     data = _request_dict(request)
-    other_job = backend.new_job(
-        request.shape, key=b"\x52" * 32, target=EASIEST_TARGET
-    )
+    other_job = backend.new_job(request.shape, key=b"\x52" * 32, target=EASIEST_TARGET)
     assert other_job.public_inputs != request.public_inputs
     data["public_inputs"] = copy.deepcopy(other_job.public_inputs)
     verdict = backend.verify(VerificationRequest.from_dict(data))
@@ -128,9 +124,7 @@ def test_blocked_proof_generation_preserves_error_without_artifact(monkeypatch):
     def unavailable(*args, **kwargs):
         raise RuntimeError("synthetic proof generator unavailable")
 
-    monkeypatch.setattr(
-        pearl_mining, "generate_proof_for_cert_version", unavailable
-    )
+    monkeypatch.setattr(pearl_mining, "generate_proof_for_cert_version", unavailable)
     l3 = backend.run_l3_prove(job, l2)
     assert l3.status == "blocked"
     assert "synthetic proof generator unavailable" in l3.detail

@@ -29,9 +29,7 @@ class StageResult:
 class ProverBackend(Protocol):
     def new_job(self, shape: Shape, *, key: bytes, target: int) -> Job: ...
 
-    def verification_request(
-        self, job: Job, artifact: dict[str, Any]
-    ) -> VerificationRequest: ...
+    def verification_request(self, job: Job, artifact: dict[str, Any]) -> VerificationRequest: ...
 
 
 class Coordinator:
@@ -43,9 +41,7 @@ class Coordinator:
         self._backend = backend
         self._verify = verify
 
-    def new_job(
-        self, shape: Shape, *, hit: bool, key: bytes | None = None
-    ) -> Job:
+    def new_job(self, shape: Shape, *, hit: bool, key: bytes | None = None) -> Job:
         if key is None:
             key = secrets.token_bytes(32)
         target = EASIEST_TARGET if hit else HARDEST_TARGET

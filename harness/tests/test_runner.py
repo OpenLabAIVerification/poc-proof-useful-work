@@ -95,10 +95,7 @@ class FakeBackend:
     ) -> StageResult:
         target = self._targets[job.job_id]
         self.calls.append(_Call(method, job.shape, target))
-        if (
-            self.fail_stage == stage
-            and (self.fail_op is None or job.shape.op == self.fail_op)
-        ):
+        if self.fail_stage == stage and (self.fail_op is None or job.shape.op == self.fail_op):
             raise RuntimeError(f"synthetic failure in {stage}")
         if (
             self.unsupported_stage == stage
@@ -117,13 +114,17 @@ class FakeBackend:
         )
 
     def run_l0_int8(self, job: Job) -> StageResult:
-        artifact = SimpleNamespace(output=self.reference_output(job), kind="int8", context_only=False)
+        artifact = SimpleNamespace(
+            output=self.reference_output(job), kind="int8", context_only=False
+        )
         # Keep only the stage call in the log for stage call assertions.
         self.calls.pop()
         return self._stage("run_l0_int8", "L0_int8", job, artifact)
 
     def run_l0_bf16(self, job: Job) -> StageResult:
-        artifact = SimpleNamespace(output=self.reference_output(job), kind="bf16", context_only=True)
+        artifact = SimpleNamespace(
+            output=self.reference_output(job), kind="bf16", context_only=True
+        )
         self.calls.pop()
         return self._stage("run_l0_bf16", "L0_bf16", job, artifact)
 
@@ -171,9 +172,7 @@ class FakeBackend:
         return StageResult(status="ok", artifact=artifact)
 
     def run_l3_prove(self, job: Job, l2_result: StageResult) -> StageResult:
-        self.calls.append(
-            _Call("run_l3_prove", job.shape, self._targets[job.job_id])
-        )
+        self.calls.append(_Call("run_l3_prove", job.shape, self._targets[job.job_id]))
         if self.blocked_l3:
             return StageResult(
                 status="blocked",
@@ -204,9 +203,7 @@ class FakeBackend:
         )
 
     def verification_request(self, job: Job, l3_result: StageResult) -> VerificationRequest:
-        self.calls.append(
-            _Call("verification_request", job.shape, self._targets[job.job_id])
-        )
+        self.calls.append(_Call("verification_request", job.shape, self._targets[job.job_id]))
         artifact = l3_result.artifact
         return VerificationRequest(
             shape=job.shape,
@@ -301,11 +298,7 @@ def test_metadata_phases_and_fixed_keys(tmp_path):
 
     samples = load_samples(out_dir / "samples.jsonl")
     shape = Shape(op="fake_proj", m=128, k=256, n=128)
-    l0_int8 = [
-        record
-        for record in samples
-        if record.stage == "L0_int8" and record.shape == shape
-    ]
+    l0_int8 = [record for record in samples if record.stage == "L0_int8" and record.shape == shape]
     assert len(l0_int8) == 3
     phases = [record.phase for record in l0_int8]
     assert phases == ["warmup", "timed", "timed"]
@@ -315,9 +308,7 @@ def test_metadata_phases_and_fixed_keys(tmp_path):
     assert all(record.host_ms is not None and record.host_ms >= 0 for record in l0_int8)
 
     l1_commit = [
-        record
-        for record in samples
-        if record.stage == "L1_commit" and record.shape == shape
+        record for record in samples if record.stage == "L1_commit" and record.shape == shape
     ]
     assert len(l1_commit) == 1
     assert l1_commit[0].phase == "setup"
@@ -325,9 +316,7 @@ def test_metadata_phases_and_fixed_keys(tmp_path):
     # Every timed stage has exactly the configured warmup/timed records.
     for stage in ("L0_bf16", "L1_tensor_hash", "L1_noise", "L2"):
         stage_records = [
-            record
-            for record in samples
-            if record.stage == stage and record.shape == shape
+            record for record in samples if record.stage == stage and record.shape == shape
         ]
         assert [record.phase for record in stage_records] == [
             "warmup",
@@ -366,25 +355,19 @@ def test_stage_exception_becomes_error_and_later_shapes_run(tmp_path):
     errors = [
         record
         for record in samples
-        if record.stage == "L1_tensor_hash"
-        and record.shape == shape_a
-        and record.status == "error"
+        if record.stage == "L1_tensor_hash" and record.shape == shape_a and record.status == "error"
     ]
     assert len(errors) == 1
     assert "synthetic failure in L1_tensor_hash" in errors[0].detail
     later = [
         record
         for record in samples
-        if record.stage == "L1_tensor_hash"
-        and record.shape == shape_b
-        and record.status == "ok"
+        if record.stage == "L1_tensor_hash" and record.shape == shape_b and record.status == "ok"
     ]
     assert len(later) == 3
     # The failed stage stops, but later stages for the same shape still run.
     assert any(
-        record.stage == "L1_noise"
-        and record.shape == shape_a
-        and record.phase == "timed"
+        record.stage == "L1_noise" and record.shape == shape_a and record.phase == "timed"
         for record in samples
     )
 
@@ -411,20 +394,14 @@ def test_unsupported_stage_is_written_once_and_not_retried(tmp_path):
     )
     samples = load_samples(out_dir / "samples.jsonl")
     shape_a = Shape("op_a", 128, 256, 128)
-    l2_a = [
-        record
-        for record in samples
-        if record.stage == "L2" and record.shape == shape_a
-    ]
+    l2_a = [record for record in samples if record.stage == "L2" and record.shape == shape_a]
     assert len(l2_a) == 1
     assert l2_a[0].status == "unsupported"
     assert "synthetic unsupported in L2" in l2_a[0].detail
     l2_calls = [
         call
         for call in backend.calls
-        if call.method == "run_l2"
-        and call.shape == shape_a
-        and call.target == HARDEST_TARGET
+        if call.method == "run_l2" and call.shape == shape_a and call.target == HARDEST_TARGET
     ]
     assert len(l2_calls) == 1
     shape_b = Shape("op_b", 128, 256, 128)
@@ -454,18 +431,14 @@ def test_forced_hit_l3_records_come_after_and_stay_separate_from_l2(tmp_path):
     assert {record.stage for record in l3_records} == {"L3_prove", "L3_verify"}
     assert all(record.phase == "l3" for record in l3_records)
     assert all(record.status == "ok" for record in l3_records)
-    last_l2_index = max(
-        index for index, record in enumerate(samples) if record.stage == "L2"
-    )
+    last_l2_index = max(index for index, record in enumerate(samples) if record.stage == "L2")
     first_l3_index = min(
         index for index, record in enumerate(samples) if record.stage.startswith("L3_")
     )
     assert last_l2_index < first_l3_index
 
     # No L2 sample is recorded for the L3-only m value.
-    assert not any(
-        record.stage == "L2" and record.shape.m == 64 for record in samples
-    )
+    assert not any(record.stage == "L2" and record.shape.m == 64 for record in samples)
     prove = next(record for record in samples if record.stage == "L3_prove")
     verify = next(record for record in samples if record.stage == "L3_verify")
     assert prove.info["proof_bytes"] == 59724
@@ -475,9 +448,7 @@ def test_forced_hit_l3_records_come_after_and_stay_separate_from_l2(tmp_path):
     assert verify.info["worker_verify_ms"] == 0.75
     assert verify.info["maxrss_bytes"] == 2048
     assert any(
-        call.method == "new_job"
-        and call.shape.m == 64
-        and call.target == EASIEST_TARGET
+        call.method == "new_job" and call.shape.m == 64 and call.target == EASIEST_TARGET
         for call in backend.calls
     )
 
@@ -526,9 +497,7 @@ def test_blocked_proof_generation_records_labelled_fixture(tmp_path):
 
 
 def test_resume_ignores_unterminated_final_line_and_skips_completed_keys(tmp_path):
-    config_path, shapes_path = write_configs(
-        tmp_path, warmup_repeats=1, measured_repeats=1
-    )
+    config_path, shapes_path = write_configs(tmp_path, warmup_repeats=1, measured_repeats=1)
     out_dir = tmp_path / "run-resume"
     backend = FakeBackend()
     run_experiment(
@@ -564,9 +533,7 @@ def test_resume_ignores_unterminated_final_line_and_skips_completed_keys(tmp_pat
 
 
 def test_resume_runs_only_missing_repeat_key(tmp_path):
-    config_path, shapes_path = write_configs(
-        tmp_path, warmup_repeats=1, measured_repeats=2
-    )
+    config_path, shapes_path = write_configs(tmp_path, warmup_repeats=1, measured_repeats=2)
     out_dir = tmp_path / "run-resume-missing"
     backend = FakeBackend()
     run_experiment(
@@ -583,15 +550,11 @@ def test_resume_runs_only_missing_repeat_key(tmp_path):
     target_l0 = [
         record
         for record in records
-        if record.stage == "L0_int8"
-        and record.shape == shape
-        and record.phase == "timed"
+        if record.stage == "L0_int8" and record.shape == shape and record.phase == "timed"
     ]
     removed = target_l0[-1]
     kept = [record for record in records if record != removed]
-    path.write_text(
-        "".join(canonical_json(record) + "\n" for record in kept), encoding="utf-8"
-    )
+    path.write_text("".join(canonical_json(record) + "\n" for record in kept), encoding="utf-8")
 
     backend2 = FakeBackend()
     run_experiment(
@@ -603,23 +566,20 @@ def test_resume_runs_only_missing_repeat_key(tmp_path):
         shapes_path=shapes_path,
     )
     resumed = load_samples(path)
-    keys = [
-        (record.stage, record.shape, record.repeat) for record in resumed
-    ]
+    keys = [(record.stage, record.shape, record.repeat) for record in resumed]
     assert len(keys) == len(set(keys))
     assert len(resumed) == len(records)
     # Completed stages were not retried at all.
     assert not any(
-        call.method in ("run_l0_bf16", "run_l1_commit", "run_l1_tensor_hash", "run_l1_noise", "run_l3_prove")
+        call.method
+        in ("run_l0_bf16", "run_l1_commit", "run_l1_tensor_hash", "run_l1_noise", "run_l3_prove")
         for call in backend2.calls
     )
     # Gate calls plus the single missing timed repeat for L0_int8.
     l0_calls = [
         call
         for call in backend2.calls
-        if call.method == "run_l0_int8"
-        and call.shape == shape
-        and call.target == HARDEST_TARGET
+        if call.method == "run_l0_int8" and call.shape == shape and call.target == HARDEST_TARGET
     ]
     assert len(l0_calls) == 2
 

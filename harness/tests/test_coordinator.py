@@ -51,7 +51,9 @@ class FakeVerify:
 
 def test_miss_and_hit_targets_and_fresh_keys():
     backend = FakeBackend()
-    coordinator = Coordinator(backend, FakeVerify(VerifierResponse(Verdict(True, "ok"), None, None)))
+    coordinator = Coordinator(
+        backend, FakeVerify(VerifierResponse(Verdict(True, "ok"), None, None))
+    )
     shape = Shape(op="tiny", m=128, k=256, n=128)
 
     miss = coordinator.new_job(shape, hit=False)
@@ -73,7 +75,9 @@ def test_miss_and_hit_targets_and_fresh_keys():
 
 def test_supplied_key_is_passed_through_unchanged():
     backend = FakeBackend()
-    coordinator = Coordinator(backend, FakeVerify(VerifierResponse(Verdict(True, "ok"), None, None)))
+    coordinator = Coordinator(
+        backend, FakeVerify(VerifierResponse(Verdict(True, "ok"), None, None))
+    )
     key = b"\xab" * 32
     coordinator.new_job(Shape(op="tiny", m=128, k=256, n=128), hit=False, key=key)
     assert backend.new_job_calls[0]["key"] is key

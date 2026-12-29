@@ -26,8 +26,7 @@ FIXTURE_PATH = (
     / "v2_stark_proof.bin"
 )
 _FIXTURE_LABEL = (
-    f"fixture v2_stark_proof.bin "
-    f"(m={FIXTURE_M}, n={FIXTURE_N}, k={FIXTURE_K}, rank={FIXTURE_RANK})"
+    f"fixture v2_stark_proof.bin (m={FIXTURE_M}, n={FIXTURE_N}, k={FIXTURE_K}, rank={FIXTURE_RANK})"
 )
 
 

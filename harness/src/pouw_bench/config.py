@@ -23,7 +23,11 @@ def load_shapes(path: Path) -> dict[str, Any]:
             raise ValueError(f"shape config missing field: {key}")
 
     m_values = cfg["m_values"]
-    if not isinstance(m_values, list) or not m_values or not all(_is_positive_int(m) for m in m_values):
+    if (
+        not isinstance(m_values, list)
+        or not m_values
+        or not all(_is_positive_int(m) for m in m_values)
+    ):
         raise ValueError("m_values must be a non-empty list of positive integers")
     if len(set(m_values)) != len(m_values):
         raise ValueError("m_values must not contain duplicates")
@@ -45,7 +49,11 @@ def load_shapes(path: Path) -> dict[str, Any]:
         seen_ops.add(op["op"])
         if not _is_positive_int(op["k"]) or not _is_positive_int(op["n"]):
             raise ValueError(f"op {op['op']} must have positive k and n")
-        if not isinstance(op["per_layer"], int) or isinstance(op["per_layer"], bool) or op["per_layer"] < 0:
+        if (
+            not isinstance(op["per_layer"], int)
+            or isinstance(op["per_layer"], bool)
+            or op["per_layer"] < 0
+        ):
             raise ValueError(f"op {op['op']} per_layer must be a non-negative integer")
 
     return cfg
