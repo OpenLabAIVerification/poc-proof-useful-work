@@ -683,7 +683,7 @@ def _write_summary_markdown(
     gpu = metadata.get("gpu") if isinstance(metadata.get("gpu"), dict) else {}
     versions = metadata.get("versions") if isinstance(metadata.get("versions"), dict) else {}
     lines: list[str] = []
-    lines.append(f"# Pearl PoUW cost summary — {metadata.get('run_id', path.parent.name)}")
+    lines.append(f"# Pearl PoUW cost summary: {metadata.get('run_id', path.parent.name)}")
     lines.append("")
     lines.append(
         "> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, "

@@ -1,6 +1,6 @@
 # Standalone Pearl PoUW cost on one H100
 
-Status: proposed, not run
+Status: completed on 2026-12-18 with the deviation described under "Cost ladder". Results: [`results/`](../results/README.md).
 
 This experiment measures the intrinsic cost of running Pearl's proof-of-useful-work
 machinery on one H100. It does not connect Pearl to a blockchain or to the

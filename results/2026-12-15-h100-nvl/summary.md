@@ -1,4 +1,4 @@
-# Pearl PoUW cost summary — 2026-12-15-h100-nvl
+# Pearl PoUW cost summary: 2026-12-15-h100-nvl
 
 > **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` stages in this run timed Pearl's **CPU reference implementations** in `miner_base` / `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in `samples.jsonl`), **not** the `pearl_gemm` CUDA kernels. Treat all L1/L2/commitment timings and derived ratios as CPU-reference cost, not Pearl CUDA-kernel cost. `L0_int8`, `L0_bf16`, and calibration are genuine GPU measurements. A CUDA-kernel rerun is pending.
 

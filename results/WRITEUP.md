@@ -42,6 +42,25 @@ claims require separate experiments and are explicitly out of scope.
 > numbers are retained below as the historical record of this run. A rerun with the
 > `pearl_gemm` CUDA kernels is required before making claims about Pearl's GPU PoUW cost.
 
+> **Second correction (2026-12-29): what the timed `L2` call contains.**
+>
+> 1. **`L2` excludes noise generation, commitments and tensor hashing.** The harness computes
+>    the commitment in `PearlBackend.new_job` and the noise factors in `PearlBackend.prepare`,
+>    both before the timer starts, and Pearl's `NoisyGemm.noisy_gemm` calls neither. `L2`
+>    covers applying the noise, the tiled product, hashing the tiles into transcripts, the
+>    target check and denoising. A full CPU-reference job therefore costs more than `L2`: add
+>    `L1_noise` and the hashing.
+> 2. **The time inside `L2` was not broken down.** The product runs there on the CPU, in tiles
+>    of 128, and was never timed on its own. The earlier statement that the cost is not in the
+>    useful arithmetic compared it with a GPU timing and is withdrawn.
+> 3. **The smallest L2/L0 ratio, 1,463x, is a baseline outlier.** `v_proj` and `k_proj` have the
+>    same dimensions, but at m = 128 their `L0_int8` medians are 0.369 ms and 0.124 ms. The next
+>    smallest ratio is 4,335x (`k_proj`, m = 128).
+> 4. **`L0` medians are host wall-clock times** that include two CUDA synchronisations. The GPU
+>    event medians in `summary.csv` are lower (0.067 ms against 0.124 ms for `k_proj`, m = 128).
+> 5. **The host CPU was not recorded** in `metadata.json` (model, cores, threads), so the
+>    CPU-reference timings cannot be compared with another machine.
+
 ## 1. Executive summary
 
 - The experiment pinned Pearl at commit `42dcf7777af880e4de14fe8334b35a76080aa64c` and
@@ -51,14 +70,13 @@ claims require separate experiments and are explicitly out of scope.
   measured peak is the denominator for every utilization percentage below; no vendor
   theoretical peak is used.
 - **(CPU reference path in `miner_base`, not CUDA kernels — see correction above.)**
-  Steady-state L2 (noised GEMM, noise, commitment/hash, denoising, transcript, and target
+  Steady-state L2 (applying the noise, noised GEMM, denoising, transcript, and target
   check) took **538 ms to 285.5 s** per GEMM across all supported shapes. That is
   **1,463x to 218,076x** the plain-int8 GEMM at the same shape, or **0.0025-0.0059 TOPS**
   effective throughput (**under 0.001%** of the measured peak).
 - **(CPU reference path in `miner_base`, not CUDA kernels.)** Noise generation alone cost
-  **103-661 ms**, tensor hashing cost **10.6 ms-2.2 s**, and a residual category (noised
-  GEMM, denoising, transcript, target check) accounted for **71-99%** of L2 at the
-  endpoint shapes. On the CPU reference path, the useful GEMM is not where the time goes.
+  **103-661 ms** and tensor hashing **10.6 ms-2.2 s** per job, both on top of L2. The time
+  inside L2 was not broken down.
 - The noise/L2 path supports only **m >= 128** (`noise_rank = 128`) on the CPU reference
   path. All eight ops at m = 1, 8, 16, 32, and 64 are recorded as `unsupported` for
   `L1_noise` and `L2`, so this implementation does not cover typical small decode
@@ -130,7 +148,7 @@ The cost ladder:
 | `L0_bf16` | Stock PyTorch bf16 GEMM at the same shape (CUDA). **Context only**, not a utilization baseline. |
 | `L1_tensor_hash` | Commitment/tensor-hash work without the noised GEMM. **CPU reference (`miner_base`).** |
 | `L1_noise` | Noise-factor generation alone. **CPU reference (`miner_base`).** |
-| `L2` | Full NoisyGEMM steady-state job: noised operands, product, denoising, transcript, target check. **CPU reference (`miner_base`).** |
+| `L2` | NoisyGEMM job, given its noise factors and commitment: noised operands, product, denoising, transcript, target check. **CPU reference (`miner_base`).** |
 | `L1_commit` | One-time commitment setup. **CPU reference (`miner_base` / `pearl_mining`).** |
 | `L3_prove` / `L3_verify` | One forced target hit: openings, proof generation, and fresh-process verification, generated from the CPU-reference L2 path. Reported separately and never included in L2. |
 
@@ -237,7 +255,11 @@ consistent with a large per-job fixed component dominating at small batches and 
 being amortized as m grows. The full per-shape distribution (p10, p90, min, max,
 throughput, memory, amortized values) is in `summary.csv`.
 
-### 3.4 Where time goes
+### 3.4 Where time goes (withdrawn)
+
+**Withdrawn on 2026-12-29.** `L1_noise` and `L1_tensor_hash` are not part of the timed `L2`
+call, so subtracting them from it is not valid, and the residual below has no meaning. The
+text and table are kept as the record of the original report.
 
 **This decomposition compares CPU-reference (`miner_base`) L1/L2 timings, not CUDA
 kernels.** The `L1_noise` and `L1_tensor_hash` rungs isolate CPU-reference noise
@@ -253,13 +275,10 @@ Representative endpoints:
 | lm_head, m=128 | 78,716.5 ms | 627.7 ms (0.8%) | 2,027.4 ms (2.6%) | 0.361 ms (<0.01%) | 76,061.1 ms | **96.6%** |
 
 Across the m = 128 and m = 1024 endpoint shapes, the residual share ranges from 71.4% to
-99.0%. Two conclusions follow directly from the ladder:
-
-1. The cost is **not** in the useful arithmetic. The plain int8 GEMM is a tiny fraction of
-   every L2 job.
-2. Even the individually measured commitment/noise stages are 2-5 orders of magnitude above
-   the plain GEMM. Most of L2 sits in the combined noised-product/denoise/transcript path
-   that the implementation does not expose as separate timers.
+99.0%. The report first drew two conclusions from this table. The first, that the cost is not
+in the useful arithmetic, is withdrawn. The second stands on the ladder alone: the separately
+measured CPU-reference noise and hashing stages are 2-5 orders of magnitude above the plain
+GEMM on the GPU.
 
 ### 3.5 Supported and unsupported shapes
 
@@ -393,10 +412,10 @@ Three findings drive the decision:
    0.11-1.64 ms for the same plain int8 GEMM on the GPU. Effective throughput is under
    0.001% of the measured int8 peak. Even a
    conservative per-token extrapolation gives 11-21 s/token.
-2. **The bottleneck is the proof/commitment/noise machinery, not the useful GEMM.**
-   Noise, tensor hashing, and the combined noised-product/denoise/transcript path consume
-   essentially all of L2 time. The useful arithmetic itself runs near a healthy fraction of
-   peak.
+2. **Noise generation and hashing add to L2.** On the CPU reference path they cost 103-661 ms
+   and 10.6 ms-2.2 s per job. Which part of L2 itself dominates was not measured. The plain
+   int8 GEMM on the GPU reaches 0.3% to 82.8% of the measured peak at m >= 128, depending on
+   the shape.
 3. **Small decode batches are unsupported.** The noise/L2 path requires m >= 128 because
    `noise_rank = 128`. Typical decode batches smaller than 128 cannot run on this path at
    all.
@@ -450,4 +469,4 @@ Explicit non-claims:
 | `summary.csv` | Per-shape/stage timed statistics, throughput, percent of measured int8 peak, L2/L0 ratios, memory, and amortized values at configured hit rates |
 | `summary.md` | Generated full tables: cost ladder, calibration, memory, setup vs per-job cost, L3, amortized table, per-token extrapolation |
 | `NOTE.md` | Short results note required by the experiment spec |
-| `WRITEUP.md` | This long-form writeup |
+| `../WRITEUP.md` | This long-form writeup |

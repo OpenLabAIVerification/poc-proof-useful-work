@@ -1,4 +1,4 @@
-# Pearl PoUW cost experiment — H100 NVL results note
+# Pearl PoUW cost experiment: H100 NVL results note
 
 Run ID: `2026-12-15-h100-nvl`. Governing spec: `docs/EXPERIMENT.md`.
 
@@ -30,6 +30,11 @@ arena slack, interference, or verified inference; see the non-claims at the end.
 > measurements and are unaffected. The L3 proofs were real and accepted by the verifier,
 > but were generated from the CPU-reference L2 path. A rerun with the `pearl_gemm` CUDA
 > kernels is required before making claims about Pearl's GPU PoUW cost.
+
+> **Second correction (2026-12-29):** the timed `L2` call excludes noise generation,
+> commitments and tensor hashing, which the harness computes before the timer starts. The
+> 1,463x ratio rests on an outlying `v_proj` baseline; the next smallest is 4,335x. The host
+> CPU was not recorded. Details in [`WRITEUP.md`](../WRITEUP.md).
 
 ## Provenance and commands
 
@@ -82,8 +87,8 @@ m = 1, 8, 16, 32, 64 × stages `L1_noise` and `L2`).
 
 Medians of 20 timed samples after 5 warmups, in milliseconds. `L0_int8` is the
 plain-int8 GEMM baseline, `L1_tensor_hash` adds the tensor-hash commitment
-work, `L1_noise` adds noise generation, and `L2` is the steady-state
-noise-plus-GEMM job. `L2/L0` is the ratio of medians.
+work, `L1_noise` is noise generation, and `L2` is the noised GEMM job given its
+noise factors and commitment. `L2/L0` is the ratio of medians.
 
 | op | m | L0_int8 | L1_tensor_hash | L1_noise | L2 | L2/L0 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -105,16 +110,16 @@ noise-plus-GEMM job. `L2/L0` is the ratio of medians.
 | lm_head | 1024 | 1.644 | 2,197.741 | 661.134 | 285,538.169 | 173,738× |
 
 Across all supported L2 shapes, median cost is **538 ms to 285.5 s** per
-GEMM. Effective throughput is **0.0025–0.0059 TOPS**, which is under
+GEMM. Effective throughput is **0.0025 to 0.0059 TOPS**, which is under
 **0.001 %** of the 1,171.2 TOPS measured plain-int8 peak. The smallest ratio
 is 1,463× (v_proj m = 128); the largest is 218,076× (lm_head m = 128). The
-tensor-hash and noise stages are themselves 10.6 ms–2.2 s (tensor hash) and
-104–661 ms (noise) for the m ≥ 128 shapes, already far above the int8 GEMM.
+tensor-hash and noise stages are themselves 10.6 ms to 2.2 s (tensor hash) and
+103 to 661 ms (noise) for the m ≥ 128 shapes, already far above the int8 GEMM.
 
 L2 scales sub-linearly with m: for example lm_head goes from 78.7 s at m = 128
 to 285.5 s at m = 1024 (3.6× for 8× the tokens), and gate_proj from 11.8 s to
-50.6 s (4.3×). This is consistent with per-job fixed proof/commitment work
-dominating at small batches.
+50.6 s (4.3×). This is consistent with work that does not depend on m, such
+as noising B, weighing more at small batches.
 
 ## Supported and unsupported shapes
 
@@ -135,12 +140,12 @@ not amortized into the L2 medians. **It ran the CPU reference path
 (`miner_base.commitment_hash.CommitmentHasher` / `pearl_mining.MerkleTree`), not the
 CUDA commitment kernels.** One-time commitment medians:
 
-- k_proj / v_proj: 6.5–12.5 ms.
-- o_proj: 58–86 ms.
-- q_proj: 66–94 ms.
-- gate_proj / up_proj: 436–468 ms.
-- down_proj: 437–568 ms.
-- lm_head: 2.39–2.78 s.
+- k_proj / v_proj: 6.5 to 12.5 ms.
+- o_proj: 58 to 86 ms.
+- q_proj: 66 to 94 ms.
+- gate_proj / up_proj: 436 to 468 ms.
+- down_proj: 437 to 568 ms.
+- lm_head: 2.39 to 2.78 s.
 
 These are per-shape commitment costs. They would be paid once per committed
 tensor set, not once per job, but no reuse schedule is assumed here.
@@ -157,7 +162,7 @@ should be re-measured before use.**
 - Largest transient during L2: lm_head m = 1024, **656 MB allocated /
   1.44 GB reserved**. For gate_proj/up_proj m = 1024, transient reserved is
   256 MB; for down_proj it is 63 MB.
-- Large FFN shapes (gate/up/down) hold roughly 0.46–0.56 GB persistent.
+- Large FFN shapes (gate/up/down) hold roughly 0.46 to 0.56 GB persistent.
 - These are allocator figures for isolated stages, not a memory carve-out
   recommendation and not arena slack.
 
@@ -171,11 +176,11 @@ proof generation/verification fed by the `pearl_gemm` CUDA kernels was not
 measured.**
 
 - Proof size: 59,724 bytes for every op.
-- Prover median: **27.9–71.7 s** per proof.
+- Prover median: **27.9 to 71.7 s** per proof.
   - k_proj 27.9 s, v_proj 28.0 s, o_proj 28.3 s, gate_proj 30.5 s,
     up_proj 31.1 s, lm_head 32.5 s, q_proj 36.3 s, down_proj 71.7 s.
-- Verifier worker median: **4.3–10.6 s** (host-observed 5.7–17.3 s),
-  verifier RSS 6.3–10.1 GB.
+- Verifier worker median: **4.3 to 10.6 s** (host-observed 5.7 to 17.3 s),
+  verifier RSS 6.3 to 10.1 GB.
 
 L3 uses the easiest target and is reported separately; it is never included
 in the L2 medians. At hypothetical hit rates 1e-9, 1e-6, and 1e-4, adding
@@ -206,13 +211,13 @@ show that the GEMM inputs correspond to real model activations.
 cost, and must be revisited after the CUDA-kernel rerun.**
 
 The measured CPU-reference L2 cost is already large before any co-residency interference:
-0.54–285.5 s per supported GEMM, 11–21 s/token by extrapolation, and under
+0.54 to 285.5 s per supported GEMM, 11 to 21 s/token by extrapolation, and under
 0.001 % of the measured int8 peak. In addition, the noise/L2 path does not
 support m < 128, so it does not cover typical small decode batches. Following
 the spec's decision rule, **adapting this implementation to the arena needs a
 different design before a same-GPU co-residency experiment is worth doing.**
-Proof generation itself was not blocked — all eight forced-hit proofs were
-generated and verified — so the blocker is the steady-state cost and shape
+Proof generation itself was not blocked (all eight forced-hit proofs were
+generated and verified), so the blocker is the steady-state cost and shape
 coverage, not proof availability.
 
 ## Explicit non-claims
