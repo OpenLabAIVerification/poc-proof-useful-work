@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Proof of useful work: what does Pearl cost?"
+abstract: "A standalone harness that measures the prover and verifier cost of Pearl's proof of useful work on one NVIDIA H100 NVL, with the raw samples of each run. In the first run the protocol stages used Pearl's CPU reference code, not its CUDA kernels."
+type: software
+authors:
+  - name: "Open Lab for AI Verification"
+repository-code: "https://github.com/OpenLabAIVerification/poc-proof-useful-work"
+license: Apache-2.0
+keywords:
+  - proof-of-useful-work
+  - ai-verification
+  - compute-governance
+  - benchmark
