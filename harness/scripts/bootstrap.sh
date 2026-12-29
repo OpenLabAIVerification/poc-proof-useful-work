@@ -56,10 +56,11 @@ if [[ ! -x "$CUDA_HOME/bin/nvcc" ]]; then
 fi
 
 # --- Rust (user-local rustup, no shell profile edits) ----------------------
+# The version the 2026-12-15 run recorded.
 if [[ ! -x "$CARGO_HOME/bin/cargo" ]]; then
   rustup_init="$DOWNLOADS/rustup-init.sh"
   download "https://sh.rustup.rs" "$rustup_init"
-  sh "$rustup_init" -y --no-modify-path --profile minimal --default-toolchain stable
+  sh "$rustup_init" -y --no-modify-path --profile minimal --default-toolchain 1.100.1
 fi
 
 # --- Pinned Pearl checkout and CUTLASS submodule ----------------------------

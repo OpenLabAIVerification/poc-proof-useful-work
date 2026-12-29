@@ -31,10 +31,10 @@ claims require separate experiments and are explicitly out of scope.
 > every `L1_*` and `L2` record in `samples.jsonl` has `gpu_ms = null`; among timed stages,
 > only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
 >
-> Consequently, every `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` number below —
+> Consequently, every `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` number below
 > and everything derived from them (L2/L0 ratios, effective TOPS, percent of measured
 > peak, residual decomposition, per-token extrapolation, amortized table, memory
-> snapshots, and the decision) — describes the cost of Pearl's **CPU reference path in
+> snapshots, and the decision) describes the cost of Pearl's **CPU reference path in
 > `miner_base`**, not the cost of Pearl's CUDA kernels. These numbers must not be cited
 > as Pearl CUDA-kernel or GPU PoUW cost. `L0_int8`, `L0_bf16`, and calibration are
 > genuine GPU measurements and are unaffected; the L3 proofs were real and accepted by
@@ -69,7 +69,7 @@ claims require separate experiments and are explicitly out of scope.
 - The same-run plain-int8 calibration peaked at **1,171.2 TOPS** (12,288 cubes). That
   measured peak is the denominator for every utilization percentage below; no vendor
   theoretical peak is used.
-- **(CPU reference path in `miner_base`, not CUDA kernels — see correction above.)**
+- **(CPU reference path in `miner_base`, not CUDA kernels: see correction above.)**
   Steady-state L2 (applying the noise, noised GEMM, denoising, transcript, and target
   check) took **538 ms to 285.5 s** per GEMM across all supported shapes. That is
   **1,463x to 218,076x** the plain-int8 GEMM at the same shape, or **0.0025-0.0059 TOPS**
