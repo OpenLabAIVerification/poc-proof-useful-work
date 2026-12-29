@@ -1,0 +1,183 @@
+---
+// A working noised product, small enough to see. The first job is drawn at build time.
+import { A, B, job, squares, wins } from "../lib/toy.mjs";
+
+const start = job(1);
+const target = 6;
+const pictures = [
+  { id: "a", name: "A", note: "the input", data: A },
+  { id: "noiseA", name: "Noise", note: "drawn from the key", data: start.noiseA, added: true, op: "+" },
+  { id: "noisedA", name: "A, noised", note: "what is multiplied", data: start.noisedA, added: true, op: "=" },
+  { id: "b", name: "B", note: "the weights", data: B },
+  { id: "noiseB", name: "Noise", note: "drawn from the key", data: start.noiseB, added: true, op: "+" },
+  { id: "noisedB", name: "B, noised", note: "what is multiplied", data: start.noisedB, added: true, op: "=" },
+];
+const won = start.tiles.filter((t) => wins(t, target / 100)).length;
+---
+
+<figure class="fig not-content" id="toy">
+  <h3>A working toy: 12 by 12 matrices, noise of rank 2, tiles of 3 by 3</h3>
+  <div class="controls">
+    <button type="button">Draw a new key</button>
+    <label>
+      Chance that a tile wins
+      <input type="range" min="0" max="40" value={target} />
+      <output>{target}%</output>
+    </label>
+  </div>
+  <div class="six">
+    {
+      pictures.map(({ id, name, note, data, added, op }) => (
+        <div class:list={["pic", added && "added"]} data-op={op}>
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <g data-id={id} set:html={squares(data)} />
+          </svg>
+          <b>{name}</b>
+          <span class="label">{note}</span>
+        </div>
+      ))
+    }
+  </div>
+  <div class="two">
+    <div class="pic added">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <g data-id="noised" set:html={squares(start.noised)} />
+        <g class="wins">
+          {start.tiles.map((t) => <rect x={t.j - 0.06} y={t.i - 0.06} width="3.12" height="3.12" rx=".35" class:list={[wins(t, target / 100) && "won"]} />)}
+        </g>
+      </svg>
+      <b>The noised product</b>
+      <span class="label" role="status">{won === 1 ? "1 of 16 tiles wins" : `${won} of 16 tiles win`}</span>
+    </div>
+    <div class="pic">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <g data-id="clean" set:html={squares(start.clean)} />
+      </svg>
+      <b>After the noise is removed</b>
+      <span class="label" data-same>Equal to A × B, for every key</span>
+    </div>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.75rem;
+    align-items: center;
+    margin-block: 1rem 1.75rem;
+  }
+  button {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: 7px;
+    background: var(--ink);
+    color: var(--ground);
+    font: inherit;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    align-items: center;
+    color: var(--sl-color-gray-1);
+  }
+  input {
+    width: 9rem;
+    accent-color: var(--ink);
+  }
+  output {
+    min-width: 3ch;
+    font-family: var(--sl-font-mono);
+  }
+  .six {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem clamp(1.6rem, 6vw, 3rem);
+    max-width: 34rem;
+  }
+  .two {
+    display: grid;
+    gap: 1.75rem clamp(1.6rem, 6vw, 3rem);
+    margin-top: 2.25rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 36rem) {
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .pic {
+    position: relative;
+    color: var(--ink);
+  }
+  .pic[data-op]::before {
+    content: attr(data-op);
+    position: absolute;
+    top: 0;
+    left: calc(clamp(1.6rem, 6vw, 3rem) / -2);
+    height: 0;
+    padding-top: 50%;
+    font: 500 1.1rem/0 var(--sl-font-mono);
+    transform: translateX(-50%);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    fill: var(--ink);
+  }
+  .added svg {
+    fill: var(--added);
+  }
+  b {
+    display: block;
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .two b {
+    font-size: 1rem;
+  }
+  .wins rect {
+    fill: none;
+    stroke: var(--grid);
+    stroke-width: 0.08;
+  }
+  .wins .won {
+    stroke: var(--ink);
+    stroke-width: 0.28;
+  }
+</style>
+
+<script>
+  import { A, B, job, mul, squares, wins } from "../lib/toy.mjs";
+
+  const root = document.querySelector<HTMLElement>("#toy")!;
+  const input = root.querySelector("input")!;
+  const plain = JSON.stringify(mul(A, B));
+  let key = 1;
+  let now = job(key);
+
+  const mark = () => {
+    const won = now.tiles.map((t) => wins(t, Number(input.value) / 100));
+    root.querySelectorAll(".wins rect").forEach((r, i) => r.classList.toggle("won", won[i]));
+    const n = won.filter(Boolean).length;
+    root.querySelector("output")!.textContent = `${input.value}%`;
+    root.querySelector("[role=status]")!.textContent = n === 1 ? "1 of 16 tiles wins" : `${n} of 16 tiles win`;
+  };
+  input.addEventListener("input", mark);
+  root.querySelector("button")!.addEventListener("click", () => {
+    now = job(++key);
+    for (const id of ["noiseA", "noisedA", "noiseB", "noisedB", "noised", "clean"] as const)
+      root.querySelector(`[data-id=${id}]`)!.innerHTML = squares(now[id]);
+    root.querySelector("[data-same]")!.textContent =
+      JSON.stringify(now.clean) === plain ? `Equal to A × B, checked for key ${key}` : "Not equal to A × B";
+    mark();
+  });
+</script>

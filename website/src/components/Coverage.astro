@@ -1,0 +1,74 @@
+---
+// Which of the 72 configured shapes the noised product ran for.
+import { batches, minBatch, ops, row } from "../lib/run.mjs";
+---
+
+<figure class="fig not-content">
+  <h3>Shapes the noised product accepts</h3>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col" class="label">Tokens in the batch</th>
+        {batches.map((m: number) => <th scope="col" class="label">{m === 1024 ? "1k" : m}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        ops.map((o: { id: string; name: string }) => (
+          <tr>
+            <th scope="row">{o.name}</th>
+            {batches.map((m: number) => {
+              const ran = Boolean(row("L2", o.id, m));
+              return (
+                <td>
+                  <i class:list={[ran && "ran"]} />
+                  <span class="sr-only">{ran ? "ran" : `refused, below ${minBatch}`}</span>
+                </td>
+              );
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th:first-child {
+    width: 30%;
+    text-align: start;
+  }
+  tbody th {
+    color: var(--ink);
+    font-weight: 550;
+  }
+  thead th {
+    padding-bottom: 0.5rem;
+    vertical-align: bottom;
+  }
+  thead th:not(:first-child) {
+    text-align: center;
+  }
+  tr > * {
+    padding: 0;
+  }
+  tr > td {
+    padding: 2px;
+  }
+  i {
+    display: block;
+    height: 1.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+  .ran {
+    border: 0;
+    background: var(--added);
+  }
+</style>

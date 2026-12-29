@@ -1,0 +1,245 @@
+/* One rule on every page: ink is the plain matrix product, the accent is work that Pearl adds,
+   a dashed outline is something nobody has measured yet. */
+:root {
+  --sl-font: "Geist Variable";
+  --sl-font-mono: "Geist Mono Variable";
+  --ground: #0b0c10;
+  --ink: #f4f4f1;
+  --mist: #979ba8;
+  --rule: #ffffff24;
+  --grid: #ffffff14;
+  --added: #f0588f;
+
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: #e4e5e8;
+  --sl-color-gray-2: #c3c6ce;
+  --sl-color-gray-3: var(--mist);
+  --sl-color-gray-4: #565a67;
+  --sl-color-gray-5: #2a2c34;
+  --sl-color-gray-6: #15171d;
+  --sl-color-black: var(--ground);
+  --sl-color-accent-low: #2a2c34;
+  --sl-color-accent: var(--ink);
+  --sl-color-accent-high: var(--ink);
+  --sl-color-bg-nav: var(--ground);
+  --sl-color-bg-sidebar: var(--ground);
+  --sl-color-hairline-light: var(--rule);
+  --sl-color-hairline-shade: var(--rule);
+
+  --sl-content-width: 47rem;
+  --sl-line-height: 1.6;
+  --sl-text-h1: clamp(2.1rem, 1.6rem + 2vw, 3rem);
+  --sl-text-h2: 1.6rem;
+  --sl-text-h3: 1.2rem;
+}
+
+:root[data-theme="light"] {
+  --ground: #f7f7f4;
+  --ink: #0b0c10;
+  --mist: #5f6472;
+  --rule: #0b0c1026;
+  --grid: #0b0c1012;
+  --added: #c2185b;
+
+  --sl-color-gray-1: #1d1f27;
+  --sl-color-gray-2: #373a45;
+  --sl-color-gray-4: #8d919d;
+  --sl-color-gray-5: #cfd0d2;
+  --sl-color-gray-6: #ecece8;
+  --sl-color-gray-7: #f1f1ed;
+  --sl-color-accent-low: #dfe0dd;
+}
+
+[data-has-hero] {
+  --sl-content-width: 70rem;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--ground);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600 !important;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.site-title {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.sidebar-content a[aria-current="page"] {
+  background: var(--sl-color-gray-6);
+  color: var(--ink);
+}
+.sl-markdown-content h2 {
+  margin-top: 4rem;
+}
+.sl-markdown-content :is(p, li):not(.not-content *) {
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+.sl-markdown-content a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content table:not(.not-content *) {
+  font-variant-numeric: tabular-nums;
+}
+.starlight-aside {
+  border: 0;
+  border-inline-start: 2px solid var(--ink);
+  background: none;
+}
+
+.starlight-aside__title {
+  color: var(--ink);
+}
+.pagination-links a {
+  box-shadow: none;
+}
+
+.label {
+  color: var(--mist);
+  font: 500 0.72rem/1.35 var(--sl-font-mono);
+  letter-spacing: 0.02em;
+}
+
+/* Figures */
+.fig {
+  margin-block: 2.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.fig h3 {
+  margin: 0 0 0.35rem;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  letter-spacing: -0.015em;
+}
+.fig figcaption {
+  max-width: 68ch;
+  margin-top: 1.1rem;
+  color: var(--mist);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.keys li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 !important;
+}
+.mark {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.mark.added {
+  border-radius: 50%;
+  background: var(--added);
+}
+.mark.none {
+  border: 1.5px dashed var(--mist);
+  background: none;
+}
+
+.fig details {
+  margin-top: 0.9rem;
+}
+.fig summary {
+  width: fit-content;
+  color: var(--mist);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fig summary:hover {
+  color: var(--ink);
+}
+.scroll {
+  max-height: 22rem;
+  margin-top: 0.75rem;
+  overflow: auto;
+}
+.fig .scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 0.78rem/1.4 var(--sl-font-mono);
+}
+.fig .scroll :is(th, td) {
+  padding: 0.35rem 0.9rem 0.35rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  white-space: nowrap;
+}
+.fig .scroll th {
+  color: var(--mist);
+  font-weight: 500;
+}
+
+.tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 0.35rem);
+  left: clamp(6.5rem, var(--x), calc(100% - 6.5rem));
+  width: max-content;
+  max-width: 13rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.tip b {
+  display: block;
+  font: 600 0.9rem/1.3 var(--sl-font-mono);
+}
+
+/* A quiet list, read down one edge */
+.record {
+  margin: 1.5rem 0 0;
+  border-top: 1px solid var(--rule);
+}
+.record > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  margin: 0 !important;
+  padding-block: 1.1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.record dt {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.record dd {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--sl-color-gray-2);
+}
+@media (min-width: 50rem) {
+  .record > div {
+    grid-template-columns: 15rem 1fr;
+  }
+}

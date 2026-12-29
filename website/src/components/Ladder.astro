@@ -1,0 +1,44 @@
+---
+// The whole run on one axis.
+import { batches, count, minBatch, ops, proofs, stage, time } from "../lib/run.mjs";
+import Strip from "./Strip.astro";
+
+const name = (id: string) => ops.find((o: { id: string }) => o.id === id).name;
+const medians = (id: string) =>
+  stage(id).map((r) => ({
+    v: r.median_ms,
+    name: name(r.op),
+    detail: `${r.m.toLocaleString("en-GB")} tokens, middle 80% ${time(r.p10_ms)} to ${time(r.p90_ms)}`,
+  }));
+const shapes = stage("L2").length;
+const rows = [
+  { label: "Plain int8 product", note: `GPU, ${shapes} shapes`, kind: "plain" as const, points: medians("L0_int8") },
+  { label: "Hash the inputs", note: `CPU reference, ${shapes} shapes`, kind: "added" as const, points: medians("L1_tensor_hash") },
+  { label: "Draw the noise", note: `CPU reference, ${shapes} shapes`, kind: "added" as const, points: medians("L1_noise") },
+  { label: "Noised product (L2)", note: `CPU reference, ${shapes} shapes`, kind: "added" as const, points: medians("L2") },
+  {
+    label: "Write a proof",
+    note: `Host, ${proofs.length} proofs`,
+    kind: "added" as const,
+    points: proofs.map((p) => ({ v: p.proveMs, name: p.name, detail: `${minBatch} tokens, one run` })),
+  },
+  {
+    label: "Verify a proof",
+    note: `Host, ${proofs.length} proofs`,
+    kind: "added" as const,
+    points: proofs.map((p) => ({ v: p.verifyMs, name: p.name, detail: `${minBatch} tokens, one run` })),
+  },
+  { label: "Pearl's stages on a GPU", note: "CUDA kernels", kind: "none" as const, text: "Not measured yet" },
+];
+---
+
+<Strip
+  title="Time for one job, by stage"
+  keys
+  rows={rows}
+  domain={[0.002, 2e7]}
+  ticks={[[0.1, "0.1 ms"], [10, "10 ms"], [1e3, "1 s"], [1e5, "100 s"]]}
+  format={time}
+>
+  Each step along the axis is 100 times longer. A dot is one layer shape of Qwen2.5-32B-Instruct, with {minBatch} to {batches.at(-1).toLocaleString("en-GB")} tokens in the batch: the median of {count.repeats} timings, or a single timing for the proofs. The first row ran on a GPU and the others did not, so the gap between them is not Pearl's overhead on a GPU.
+</Strip>

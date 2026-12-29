@@ -1,0 +1,40 @@
+---
+title: Check it yourself
+description: Check the published run on a laptop, or repeat it on an H100 NVL.
+---
+
+## On a laptop
+
+You need git, make and [uv](https://docs.astral.sh/uv/), and no GPU. The first run downloads a CPU build of PyTorch.
+
+```sh
+git clone https://github.com/OpenLabAIVerification/poc-proof-useful-work.git
+cd poc-proof-useful-work
+make check
+```
+
+The command lints the harness, runs the tests that need no GPU, validates the run's records, and regenerates its summaries to confirm that they match the raw samples. It ends with `VALID`.
+
+It checks that the published numbers follow from the published samples. It cannot check that the samples were measured as described: for that, repeat the run.
+
+## On an H100 NVL
+
+You need x86-64 Linux and an H100 NVL with no other GPU job. Root access is not needed: the toolchain and Pearl install inside the repository folder.
+
+```sh
+harness/scripts/bootstrap.sh
+harness/scripts/build_pearl.sh
+harness/scripts/check_env.sh
+.venv/bin/python -m pytest harness/tests -v
+harness/scripts/run_experiment.sh --out results/my-run
+```
+
+The published run took about two days, restarts included. Add `--resume` to continue an interrupted one.
+
+## How this site gets its numbers
+
+The build reads the measured values from the run's `samples.jsonl`, `summary.csv` and `metadata.json`. The charts and the figures in the text come from those files, so a new summary changes the site and a typing mistake cannot.
+
+## Help wanted
+
+The most useful contribution is a rerun of Pearl's stages on its CUDA kernels. Start with an [issue](https://github.com/OpenLabAIVerification/poc-proof-useful-work/issues), so that we can agree on the setup.

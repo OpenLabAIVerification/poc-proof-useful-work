@@ -1,4 +1,4 @@
-# Actions only. harness/uv.lock stays pinned: each run records its hash, so an update belongs with a new run.
+# Actions and the site. harness/uv.lock stays pinned: each run records its hash, so an update belongs with a new run.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,4 +9,13 @@ updates:
       default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      site:
         patterns: ["*"]

@@ -1,0 +1,97 @@
+---
+// Replaces Starlight's hero. Only the landing page has one.
+import { job, squares, wins } from "../lib/toy.mjs";
+
+const { title, tagline, actions = [] } = Astro.locals.starlightRoute.entry.data.hero!;
+const { noised, tiles } = job(1);
+const winner = tiles.find((t) => wins(t, 1 / 16))!;
+---
+
+<div class="hero">
+  <div>
+    <h1 id="_top" data-page-title>{title}</h1>
+    <p>{tagline}</p>
+    <div class="actions">
+      {actions.map(({ text, link, variant }) => <a class:list={[variant]} href={link}>{text}</a>)}
+    </div>
+  </div>
+  <figure>
+    <svg viewBox="0 0 12 12" role="img" aria-label="A matrix product drawn as a grid of squares. One tile of nine squares is outlined: it is the winning ticket.">
+      <g class="cells" set:html={squares(noised)} />
+      <rect class="win" x={winner.j - 0.12} y={winner.i - 0.12} width="3.24" height="3.24" rx=".4" />
+    </svg>
+    <figcaption class="label">A noised matrix product. Each tile is a lottery ticket, and one tile has won.</figcaption>
+  </figure>
+</div>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 3rem;
+    align-items: center;
+    padding-block: clamp(1rem, 4vw, 4rem) 1rem;
+  }
+  h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(2.7rem, 1.5rem + 4.6vw, 5rem);
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+  }
+  p {
+    max-width: 44ch;
+    margin: 1.6rem 0 0;
+    color: var(--sl-color-gray-2);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  a {
+    padding: 0.6rem 1.05rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 7px;
+    color: var(--ink);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  a:hover {
+    border-color: var(--ink);
+  }
+  a.primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+  figure {
+    margin: 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 27rem;
+    overflow: visible;
+  }
+  .cells {
+    fill: var(--ink);
+  }
+  .win {
+    fill: none;
+    stroke: var(--added);
+    stroke-width: 0.24;
+  }
+  figcaption {
+    max-width: 40ch;
+    margin-top: 0.6rem;
+  }
+  @media (min-width: 56rem) {
+    .hero {
+      grid-template-columns: 1.35fr 1fr;
+      gap: 5rem;
+    }
+  }
+</style>
