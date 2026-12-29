@@ -37,7 +37,7 @@ Headline findings from that run:
 - Decision (based on CPU-reference L1/L2 cost; must be revisited after the
   CUDA-kernel rerun): adapting this implementation to the arena needs a
   different design before a same-GPU co-residency experiment is worthwhile.
-  These are isolated kernel/proof timings, not serving overhead, arena slack,
+  These are isolated stage/proof timings, not serving overhead, arena slack,
   or verified inference.
 
 ## Harness

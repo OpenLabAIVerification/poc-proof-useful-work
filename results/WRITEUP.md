@@ -9,7 +9,9 @@
 - Validation: `pouw_bench validate --run results/2026-12-15-h100-nvl` returned `VALID` (exit 0)
 
 This report measures what Pearl's proof-of-useful-work arithmetic and proof path cost
-when they run alone on one NVIDIA H100 NVL. It does **not** measure co-residency with
+when they run alone on one NVIDIA H100 NVL host. The L1/L2/commitment stages used
+Pearl's CPU reference path rather than the CUDA kernels (see the correction below). It
+does **not** measure co-residency with
 arena serving, serving overhead, available arena slack, or verified inference. Those
 claims require separate experiments and are explicitly out of scope.
 
@@ -24,9 +26,10 @@ claims require separate experiments and are explicitly out of scope.
 > and `miner_base.noisy_gemm.NoisyGemm` (CPU `torch.matmul` plus Python tile loops).
 > They did **not** call the CUDA kernels in `pearl_gemm`
 > (`pearl_gemm.tensor_hash`, `pearl_gemm.noise_gen`, `pearl_gemm.noisy_gemm`,
-> `pearl_gemm.commitment_hash_from_merkle_roots`). The harness configured those stages
-> with `use_cuda=False`, and every `L1_*` and `L2` record in `samples.jsonl` has
-> `gpu_ms = null`; only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
+> `pearl_gemm.commitment_hash_from_merkle_roots`). The harness routes those stages to
+> the CPU reference implementations and times them on the host (`use_cuda=False`), and
+> every `L1_*` and `L2` record in `samples.jsonl` has `gpu_ms = null`; among timed stages,
+> only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
 >
 > Consequently, every `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` number below —
 > and everything derived from them (L2/L0 ratios, effective TOPS, percent of measured
@@ -115,9 +118,9 @@ verifier. It used synthetic int8 operands with a fixed key
 forced-hit pass used the easiest target at m = 128 to measure proof and verification costs.
 
 **Correction:** in this run, `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` were
-routed to Pearl's CPU reference implementations in `miner_base` / `pearl_mining`
-(`use_cuda=False`), **not** the `pearl_gemm` CUDA kernels. All L1/L2/commitment timings
-below are CPU-reference cost.
+routed to Pearl's CPU reference implementations in `miner_base` / `pearl_mining` and
+timed on the host (`use_cuda=False`), **not** the `pearl_gemm` CUDA kernels. All
+L1/L2/commitment timings below are CPU-reference cost.
 
 The cost ladder:
 
@@ -386,8 +389,9 @@ establish Pearl's CUDA-kernel cost until rerun.**
 Three findings drive the decision:
 
 1. **The steady-state cost is already prohibitive before any co-residency question.**
-   A single L2 GEMM takes 0.54-285.5 s on an H100 NVL, versus 0.11-1.64 ms for the same
-   plain int8 GEMM. Effective throughput is under 0.001% of the measured int8 peak. Even a
+   A single CPU-reference L2 GEMM takes 0.54-285.5 s on the H100 NVL host, versus
+   0.11-1.64 ms for the same plain int8 GEMM on the GPU. Effective throughput is under
+   0.001% of the measured int8 peak. Even a
    conservative per-token extrapolation gives 11-21 s/token.
 2. **The bottleneck is the proof/commitment/noise machinery, not the useful GEMM.**
    Noise, tensor hashing, and the combined noised-product/denoise/transcript path consume
@@ -425,7 +429,7 @@ Explicit non-claims:
 - The `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` timings are **CPU reference
   (`miner_base` / `pearl_mining`) costs, not Pearl CUDA-kernel costs**; they do not
   represent `pearl_gemm` kernel performance.
-- These are isolated kernel/proof timings, **not serving overhead**.
+- These are isolated stage/proof timings, **not serving overhead**.
 - No arena interference, memory carve-out, or available arena slack was measured. Memory
   numbers are allocator snapshots.
 - No inference output was validated against a model; these measurements do **not** show

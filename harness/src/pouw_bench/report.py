@@ -708,8 +708,19 @@ def _write_summary_markdown(
     lines.append(f"# Pearl PoUW cost summary — {metadata.get('run_id', path.parent.name)}")
     lines.append("")
     lines.append(
+        "> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, "
+        "and `L2` stages in this run timed Pearl's **CPU reference implementations** "
+        "in `miner_base` / `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in "
+        "`samples.jsonl`), **not** the `pearl_gemm` CUDA kernels. Treat all "
+        "L1/L2/commitment timings and derived ratios as CPU-reference cost, not Pearl "
+        "CUDA-kernel cost. `L0_int8`, `L0_bf16`, and calibration are genuine GPU "
+        "measurements. A CUDA-kernel rerun is pending."
+    )
+    lines.append("")
+    lines.append(
         "Generated from `metadata.json` and `samples.jsonl`. "
-        "All timings are isolated single-GPU kernel/proof measurements, "
+        "All timings are isolated stage/proof measurements "
+        "(L1/L2/commitment use Pearl's CPU reference path; see correction above), "
         "not a serving measurement or proof of inference correctness."
     )
     lines.append("")

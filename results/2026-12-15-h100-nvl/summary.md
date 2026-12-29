@@ -1,8 +1,8 @@
 # Pearl PoUW cost summary — 2026-12-15-h100-nvl
 
-> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` stages in this run timed Pearl's **CPU reference implementations** in `miner_base` / `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in `samples.jsonl`), **not** the `pearl_gemm` CUDA kernels. Treat all L1/L2/commitment timings and derived ratios as CPU-reference cost, not Pearl CUDA-kernel cost. `L0_int8`, `L0_bf16`, and calibration are genuine GPU measurements. A CUDA-kernel rerun is pending. This note was added manually and will be overwritten if `summary.md` is regenerated.
+> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` stages in this run timed Pearl's **CPU reference implementations** in `miner_base` / `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in `samples.jsonl`), **not** the `pearl_gemm` CUDA kernels. Treat all L1/L2/commitment timings and derived ratios as CPU-reference cost, not Pearl CUDA-kernel cost. `L0_int8`, `L0_bf16`, and calibration are genuine GPU measurements. A CUDA-kernel rerun is pending.
 
-Generated from `metadata.json` and `samples.jsonl`. All timings are isolated single-GPU kernel/proof measurements, not a serving measurement or proof of inference correctness.
+Generated from `metadata.json` and `samples.jsonl`. All timings are isolated stage/proof measurements (L1/L2/commitment use Pearl's CPU reference path; see correction above), not a serving measurement or proof of inference correctness.
 
 - GPU: NVIDIA H100 NVL (UUID GPU-613f00fe-8e93-7748-c493-f7d77442ec7f), driver 595.91.07
 - Pearl commit: `42dcf7777af880e4de14fe8334b35a76080aa64c`; proof mode: `zk_v3_dense`

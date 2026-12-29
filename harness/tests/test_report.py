@@ -283,6 +283,9 @@ def test_write_report_uses_only_timed_ok_for_stats_and_marks_missing_values_blan
     assert l2_rows[0]["ratio_to_l0"] == ""
 
     markdown = (run_dir / "summary.md").read_text(encoding="utf-8")
+    assert "CPU reference implementations" in markdown
+    assert "isolated stage/proof measurements" in markdown
+    assert "single-GPU kernel/proof measurements" not in markdown
     assert "effective throughput" in markdown.lower()
     assert "verifier" in markdown.lower()
     assert "L0_bf16" in markdown and "context only" in markdown.lower()

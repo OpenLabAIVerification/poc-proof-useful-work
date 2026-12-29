@@ -17,9 +17,10 @@ arena slack, interference, or verified inference; see the non-claims at the end.
 > and `miner_base.noisy_gemm.NoisyGemm` (CPU `torch.matmul` plus Python tile loops).
 > They did **not** call the `pearl_gemm` CUDA kernels (`pearl_gemm.tensor_hash`,
 > `pearl_gemm.noise_gen`, `pearl_gemm.noisy_gemm`,
-> `pearl_gemm.commitment_hash_from_merkle_roots`). The harness set `use_cuda=False` for
-> those stages, and every `L1_*` and `L2` record in `samples.jsonl` has `gpu_ms = null`;
-> only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
+> `pearl_gemm.commitment_hash_from_merkle_roots`). The harness routes those stages to
+> the CPU reference implementations and times them on the host (`use_cuda=False`), and
+> every `L1_*` and `L2` record in `samples.jsonl` has `gpu_ms = null`; among timed
+> stages, only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
 >
 > Therefore every L1/L2/commitment number below, the L2/L0 ratios, effective throughput,
 > percent of measured peak, setup costs, memory snapshots, per-token extrapolation,
@@ -219,7 +220,7 @@ coverage, not proof availability.
 - The `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` timings are CPU reference
   (`miner_base` / `pearl_mining`) costs, not Pearl CUDA-kernel costs; they do not
   represent `pearl_gemm` kernel performance.
-- These are isolated kernel/proof timings, not serving overhead.
+- These are isolated stage/proof timings, not serving overhead.
 - No arena interference, memory carve-out, or available arena slack was
   measured; the memory numbers are allocator snapshots.
 - No inference output was validated against a model, and these measurements do
