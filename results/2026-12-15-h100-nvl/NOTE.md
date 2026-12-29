@@ -6,6 +6,30 @@ This note reports isolated GEMM, commitment, noise, and forced-hit proof costs
 for the pinned Pearl implementation. It does **not** report serving overhead,
 arena slack, interference, or verified inference; see the non-claims at the end.
 
+> **Correction (2026-12-29): L1/L2/commitment timings are CPU reference cost, not
+> Pearl CUDA-kernel cost.**
+>
+> In this run, `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` called Pearl's CPU
+> reference implementations in `miner_base` / `pearl_mining`:
+> `miner_base.matrix_merkle_tree.MatrixMerkleTree.tensor_hash` ("CPU version"),
+> `miner_base.noise_generation.NoiseGenerator.generate_noise_metrices`,
+> `miner_base.commitment_hash.CommitmentHasher` (backed by `pearl_mining.MerkleTree`),
+> and `miner_base.noisy_gemm.NoisyGemm` (CPU `torch.matmul` plus Python tile loops).
+> They did **not** call the `pearl_gemm` CUDA kernels (`pearl_gemm.tensor_hash`,
+> `pearl_gemm.noise_gen`, `pearl_gemm.noisy_gemm`,
+> `pearl_gemm.commitment_hash_from_merkle_roots`). The harness set `use_cuda=False` for
+> those stages, and every `L1_*` and `L2` record in `samples.jsonl` has `gpu_ms = null`;
+> only `L0_int8`, `L0_bf16`, and calibration ran on the GPU.
+>
+> Therefore every L1/L2/commitment number below, the L2/L0 ratios, effective throughput,
+> percent of measured peak, setup costs, memory snapshots, per-token extrapolation,
+> amortized table, and the decision derived from L2 cost describe Pearl's **CPU
+> reference path in `miner_base`**, not Pearl's CUDA-kernel PoUW cost, and must not be
+> cited as Pearl CUDA cost. `L0_int8`, `L0_bf16`, and calibration are genuine GPU
+> measurements and are unaffected. The L3 proofs were real and accepted by the verifier,
+> but were generated from the CPU-reference L2 path. A rerun with the `pearl_gemm` CUDA
+> kernels is required before making claims about Pearl's GPU PoUW cost.
+
 ## Provenance and commands
 
 - Pearl commit: `42dcf7777af880e4de14fe8334b35a76080aa64c`.
@@ -51,6 +75,9 @@ m = 1, 8, 16, 32, 64 × stages `L1_noise` and `L2`).
   (12,288³ GEMM). This measured denominator is used instead of a vendor peak.
 
 ## Cost ladder
+
+**All `L1_tensor_hash`, `L1_noise`, and `L2` figures in this table are CPU-reference
+(`miner_base`) timings, not `pearl_gemm` CUDA-kernel timings.**
 
 Medians of 20 timed samples after 5 warmups, in milliseconds. `L0_int8` is the
 plain-int8 GEMM baseline, `L1_tensor_hash` adds the tensor-hash commitment
@@ -103,7 +130,9 @@ dominating at small batches.
 ## Setup versus per-job cost
 
 `L1_commit` (phase `setup`) is kept separate from the per-job ladder and is
-not amortized into the L2 medians. One-time commitment medians:
+not amortized into the L2 medians. **It ran the CPU reference path
+(`miner_base.commitment_hash.CommitmentHasher` / `pearl_mining.MerkleTree`), not the
+CUDA commitment kernels.** One-time commitment medians:
 
 - k_proj / v_proj: 6.5–12.5 ms.
 - o_proj: 58–86 ms.
@@ -118,7 +147,9 @@ tensor set, not once per job, but no reuse schedule is assumed here.
 ## Memory
 
 Persistent allocation is recorded after `prepare`; transient is peak allocator
-use above persistent during the timed stage.
+use above persistent during the timed stage. **These snapshots were taken while
+L1/L2 ran the CPU reference path; CUDA-kernel buffers were not exercised and
+should be re-measured before use.**
 
 - Largest persistent allocation: lm_head m = 1024, **2.67 GB allocated /
   2.67 GB reserved** (L0/L2), dominated by the 152,064-wide weight.
@@ -134,6 +165,9 @@ use above persistent during the timed stage.
 All 8 ops at m = 128 produced a real `zk_v3_dense` proof and were accepted by
 the separate verifier process. No fixture fallback was used; every L3 record
 has `CERT_VERSION_ZK_V3`, `proof_mode = zk_v3_dense`, and `accepted = True`.
+**These proofs were generated from the CPU-reference (`miner_base`) L2 path;
+proof generation/verification fed by the `pearl_gemm` CUDA kernels was not
+measured.**
 
 - Proof size: 59,724 bytes for every op.
 - Prover median: **27.9–71.7 s** per proof.
@@ -167,7 +201,10 @@ show that the GEMM inputs correspond to real model activations.
 
 ## Decision
 
-The measured L2 cost is already large before any co-residency interference:
+**This decision is based on CPU-reference (`miner_base`) L1/L2 cost, not Pearl CUDA-kernel
+cost, and must be revisited after the CUDA-kernel rerun.**
+
+The measured CPU-reference L2 cost is already large before any co-residency interference:
 0.54–285.5 s per supported GEMM, 11–21 s/token by extrapolation, and under
 0.001 % of the measured int8 peak. In addition, the noise/L2 path does not
 support m < 128, so it does not cover typical small decode batches. Following
@@ -179,6 +216,9 @@ coverage, not proof availability.
 
 ## Explicit non-claims
 
+- The `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2` timings are CPU reference
+  (`miner_base` / `pearl_mining`) costs, not Pearl CUDA-kernel costs; they do not
+  represent `pearl_gemm` kernel performance.
 - These are isolated kernel/proof timings, not serving overhead.
 - No arena interference, memory carve-out, or available arena slack was
   measured; the memory numbers are allocator snapshots.

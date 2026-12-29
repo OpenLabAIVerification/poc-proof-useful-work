@@ -3,6 +3,14 @@
 Experiments on Proof of Useful Work, including a standalone measurement of Pearl's
 proof-of-useful-work prover and verifier cost on one NVIDIA H100 NVL.
 
+> **Correction (2026-12-29):** in the completed run, the `L1_tensor_hash`, `L1_noise`,
+> `L1_commit`, and `L2` stages timed Pearl's **CPU reference implementations** in
+> `miner_base` / `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in `samples.jsonl`),
+> **not** the `pearl_gemm` CUDA kernels. All L1/L2 numbers, ratios, throughput figures,
+> and the decision below are therefore CPU-reference cost, not Pearl CUDA-kernel cost.
+> `L0_int8`, `L0_bf16`, and calibration are genuine GPU measurements. A rerun with the
+> CUDA kernels is pending.
+
 ## Results
 
 Completed run: [`2026-12-15-h100-nvl`](results/2026-12-15-h100-nvl/).
@@ -17,16 +25,20 @@ Completed run: [`2026-12-15-h100-nvl`](results/2026-12-15-h100-nvl/).
 
 Headline findings from that run:
 
-- The same-run plain-int8 calibration peaked at 1,171.2 TOPS. Steady-state L2
+- The same-run plain-int8 calibration peaked at 1,171.2 TOPS. On the **CPU
+  reference path (`miner_base`, not CUDA kernels)**, steady-state L2
   (noise, hashing, noised GEMM, denoising, transcript, target check) took
   538 ms to 285.5 s per GEMM, or 1,463x to 218,076x the same-shape plain-int8
   GEMM and under 0.001% of the measured peak.
-- The noise/L2 path supports only `m >= 128`; every configured shape with
-  `m <= 64` is recorded as unsupported. All eight forced-hit `zk_v3_dense`
-  proofs at `m = 128` were generated and accepted by the separate verifier.
-- Decision: adapting this implementation to the arena needs a different design
-  before a same-GPU co-residency experiment is worthwhile. These are isolated
-  kernel/proof timings, not serving overhead, arena slack, or verified inference.
+- On the CPU reference path, the noise/L2 path supports only `m >= 128`; every
+  configured shape with `m <= 64` is recorded as unsupported. All eight
+  forced-hit `zk_v3_dense` proofs at `m = 128` were generated from that path and
+  accepted by the separate verifier.
+- Decision (based on CPU-reference L1/L2 cost; must be revisited after the
+  CUDA-kernel rerun): adapting this implementation to the arena needs a
+  different design before a same-GPU co-residency experiment is worthwhile.
+  These are isolated kernel/proof timings, not serving overhead, arena slack,
+  or verified inference.
 
 ## Harness
 

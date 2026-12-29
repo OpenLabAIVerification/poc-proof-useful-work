@@ -128,6 +128,11 @@ theoretical number for the measured plain-GEMM baseline.
 
 ## Cost ladder
 
+**Run-status note (2026-12-29):** the completed `2026-12-15-h100-nvl` run did not satisfy
+the CUDA-kernel requirement for L1/L2/commitment: those stages used Pearl's CPU reference
+implementations in `miner_base` / `pearl_mining` (`use_cuda=False`) instead of the
+`pearl_gemm` CUDA kernels. See the correction in `results/WRITEUP.md`.
+
 Measure each rung separately so the overhead can be attributed:
 
 | rung | what runs |

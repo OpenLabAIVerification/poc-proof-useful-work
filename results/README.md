@@ -6,6 +6,13 @@ The completed standalone H100 NVL run is
 [`2026-12-15-h100-nvl/NOTE.md`](2026-12-15-h100-nvl/NOTE.md) for the short
 results note.
 
+> **Correction (2026-12-29):** the `L1_tensor_hash`, `L1_noise`, `L1_commit`, and `L2`
+> stages in this run timed Pearl's **CPU reference implementations** in `miner_base` /
+> `pearl_mining` (`use_cuda=False`; `gpu_ms = null` in `samples.jsonl`), **not** the
+> `pearl_gemm` CUDA kernels. Treat those timings and derived ratios as CPU-reference
+> cost, not Pearl CUDA-kernel cost. `L0_int8`, `L0_bf16`, and calibration are genuine
+> GPU measurements. A CUDA-kernel rerun is pending.
+
 Each run directory under `results/<run-id>/` keeps the raw evidence and the
 human-readable report for one H100 run:
 
