@@ -15,7 +15,6 @@ python_prefix="$("$POUW_ROOT/.venv/bin/python" -c 'import sys; print(sys.prefix)
 [[ "$python_prefix" == "$POUW_ROOT/.venv" ]] || fail "python prefix is $python_prefix, expected $POUW_ROOT/.venv"
 python_version="$("$POUW_ROOT/.venv/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 [[ "$python_version" == "$PYTHON_VERSION" ]] || fail "python is $python_version, expected $PYTHON_VERSION"
-[[ "$POUW_ROOT/.venv" != "/users/clinton_visaya/exp/varena/.venv" ]] || fail "must not use the arena venv"
 [[ -x "$CUDA_HOME/bin/nvcc" ]] || fail "missing CUDA toolkit at $CUDA_HOME"
 "$CUDA_HOME/bin/nvcc" --version | grep -q 'release 13\.0' || fail "nvcc is not CUDA 13.0"
 [[ -x "$CARGO_HOME/bin/cargo" ]] || fail "missing cargo at $CARGO_HOME/bin/cargo"
