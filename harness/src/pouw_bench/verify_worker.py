@@ -9,7 +9,7 @@ import time
 from typing import Any
 
 from .pearl_backend import PearlBackend, _short_reason
-from .records import VerificationRequest, Verdict, VerifierResponse, canonical_json
+from .records import Verdict, VerificationRequest, VerifierResponse, canonical_json
 
 
 def _maxrss_bytes() -> int:

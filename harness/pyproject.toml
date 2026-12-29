@@ -38,3 +38,15 @@ where = ["src"]
 markers = [
     "gpu: test requires the H100 GPU",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# E501: the formatter wraps code; long strings and messages stay on one line.
+# B023: the runner calls its timing lambdas at once, inside the loop that defines them.
+# B905: pairwise zips here differ in length on purpose; strip lengths are checked on extraction.
+# UP047: TimedResult shares the TypeVar.
+ignore = ["E501", "B023", "B905", "UP047"]

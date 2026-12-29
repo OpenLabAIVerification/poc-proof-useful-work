@@ -5,8 +5,8 @@ from __future__ import annotations
 import secrets
 import uuid
 from collections.abc import Callable
-from dataclasses import replace
-from typing import Any, Protocol
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, Protocol
 
 from .records import (
     EASIEST_TARGET,
@@ -16,6 +16,14 @@ from .records import (
     VerificationRequest,
     VerifierResponse,
 )
+
+
+@dataclass
+class StageResult:
+    status: Literal["ok", "unsupported", "error", "blocked"]
+    artifact: Any = None
+    detail: str = ""
+    substage_ms: dict[str, float] = field(default_factory=dict)
 
 
 class ProverBackend(Protocol):

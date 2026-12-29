@@ -17,7 +17,7 @@ import struct
 import time
 import uuid
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import blake3
@@ -30,14 +30,15 @@ from miner_base.matrix_merkle_tree import MatrixMerkleTree
 from miner_base.noise_generation import NoiseGenerator
 from miner_base.noisy_gemm import TRANSCRIPT_SIZE_U32, NoisyGemm
 
+from .coordinator import StageResult
 from .pearl_types import CommitmentHash, OpenedBlockInfo, PearlMiningConfigurationFactory
 from .records import (
     EASIEST_TARGET,
     HARDEST_TARGET,
     Job,
     Shape,
-    VerificationRequest,
     Verdict,
+    VerificationRequest,
 )
 
 NOISE_RANGE = 128
@@ -81,14 +82,6 @@ _VALIDATION_RUNTIME_MARKERS = (
     "invalid dtype",
     "invalid dtypes",
 )
-
-
-@dataclass
-class StageResult:
-    status: Literal["ok", "unsupported", "error", "blocked"]
-    artifact: Any = None
-    detail: str = ""
-    substage_ms: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass

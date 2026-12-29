@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from .report import validate_run, write_report
-from .runner import DEFAULT_SHAPES_PATH, ROOT, run_experiment
+from .runner import ROOT, run_experiment
 from .timing import gpu_identity
 
 DEFAULT_CONFIG_PATH = ROOT / "harness" / "configs" / "experiment.json"

@@ -16,7 +16,6 @@ from pouw_bench.report import (
 )
 from pouw_bench.runner import SampleRecord
 
-
 ROOT = Path(__file__).resolve().parents[2]
 FIXED_KEY_HEX = "11" * 32
 

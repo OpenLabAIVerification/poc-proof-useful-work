@@ -78,7 +78,7 @@ class Shape:
         return {"op": self.op, "m": self.m, "k": self.k, "n": self.n}
 
     @classmethod
-    def from_dict(cls, data: Any) -> "Shape":
+    def from_dict(cls, data: Any) -> Shape:
         if not isinstance(data, dict):
             raise ValueError("shape must be a JSON object")
         try:
@@ -117,7 +117,7 @@ class Job:
         }
 
     @classmethod
-    def from_dict(cls, data: Any) -> "Job":
+    def from_dict(cls, data: Any) -> Job:
         if not isinstance(data, dict):
             raise ValueError("job must be a JSON object")
         try:
@@ -151,7 +151,7 @@ class VerificationRequest:
         }
 
     @classmethod
-    def from_dict(cls, data: Any) -> "VerificationRequest":
+    def from_dict(cls, data: Any) -> VerificationRequest:
         if not isinstance(data, dict):
             raise ValueError("verification request must be a JSON object")
         try:
@@ -179,7 +179,7 @@ class Verdict:
         return {"accepted": self.accepted, "reason": self.reason}
 
     @classmethod
-    def from_dict(cls, data: Any) -> "Verdict":
+    def from_dict(cls, data: Any) -> Verdict:
         if not isinstance(data, dict):
             raise ValueError("verdict must be a JSON object")
         if "accepted" not in data:
@@ -195,7 +195,7 @@ class Verdict:
         return cls(accepted=accepted, reason=reason)
 
 
-def verifier_response_from_dict(data: Any) -> "VerifierResponse":
+def verifier_response_from_dict(data: Any) -> VerifierResponse:
     if not isinstance(data, dict):
         raise ValueError("verifier response must be a JSON object")
     if "verdict" not in data:
@@ -258,5 +258,5 @@ class VerifierResponse:
         }
 
     @classmethod
-    def from_dict(cls, data: Any) -> "VerifierResponse":
+    def from_dict(cls, data: Any) -> VerifierResponse:
         return verifier_response_from_dict(data)

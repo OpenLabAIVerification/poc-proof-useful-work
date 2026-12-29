@@ -1,12 +1,11 @@
 import json
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 
-from pouw_bench.pearl_backend import StageResult
+from pouw_bench.coordinator import StageResult
 from pouw_bench.records import (
     EASIEST_TARGET,
     HARDEST_TARGET,
@@ -18,7 +17,6 @@ from pouw_bench.records import (
     canonical_json,
 )
 from pouw_bench.runner import load_samples, run_experiment
-
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXED_KEY_HEX = "11" * 32

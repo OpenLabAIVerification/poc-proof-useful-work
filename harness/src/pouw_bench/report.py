@@ -13,11 +13,12 @@ import json
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .config import iter_shapes, load_shapes
-from .records import Shape, canonical_json
+from .records import Shape
 from .runner import DEFAULT_SHAPES_PATH, load_samples
 
 ROOT = Path(__file__).resolve().parents[3]

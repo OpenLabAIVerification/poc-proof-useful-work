@@ -10,10 +10,11 @@ import platform
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import torch
 
@@ -240,7 +241,7 @@ def collect_metadata(
     return {
         "schema_version": 1,
         "run_id": out_dir.name,
-        "started_utc": datetime.now(timezone.utc)
+        "started_utc": datetime.now(UTC)
         .isoformat(timespec="seconds")
         .replace("+00:00", "Z"),
         "git_commit": _command_output(["git", "rev-parse", "HEAD"], cwd=ROOT),
@@ -315,7 +316,7 @@ class _Recorder:
         self._log.close()
 
     def log(self, message: str) -> None:
-        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         self._log.write(f"{stamp} {message}\n")
         self._log.flush()
 

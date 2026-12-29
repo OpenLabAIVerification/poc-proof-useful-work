@@ -1,7 +1,4 @@
-import json
 from pathlib import Path
-
-import pytest
 
 from pouw_bench import __main__ as cli
 from pouw_bench.records import Shape, canonical_json
