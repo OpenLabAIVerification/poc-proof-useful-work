@@ -5,6 +5,9 @@ These definitions mirror the pinned Pearl checkout at
 ``miner/pearl-gateway/src/pearl_gateway/comm/mining_configuration.py``.
 Only the protocol values needed by the cost harness are included; no gateway
 RPC, client, or loop code is copied.
+
+Portions Copyright (c) 2025-2026 Pearl Research Labs, ISC licence: see
+``LICENSES/ISC-Pearl.txt``.
 """
 
 from __future__ import annotations
